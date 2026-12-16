@@ -85,10 +85,11 @@ El contrato es idéntico en todas las plataformas — solo cambia el host.
 
 ## Créditos
 
-Concebido y dirigido por **[@Carti404](https://github.com/Carti404)** y
-construido de la mano de **SWE-2**, el agente de ingeniería de software de
-Cognition AI ([Devin](https://devin.ai)) — idea, decisiones de producto y
-pruebas de campo del humano; implementación, CI y documentación del agente.
+Un proyecto de **[Devnycs](https://tech-service.com.mx)**, concebido y
+dirigido por **[@Carti404](https://github.com/Carti404)** y construido de la
+mano de **SWE-2**, el agente de ingeniería de software de Cognition AI
+([Devin](https://devin.ai)) — idea, decisiones de producto y pruebas de campo
+del humano; implementación, CI y documentación del agente.
 Ver [AUTHORS.md](AUTHORS.md).
 
 ## Apoya el proyecto

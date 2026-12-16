@@ -84,8 +84,9 @@ The contract stays identical across platforms — only the host changes.
 
 ## Credits
 
-Conceived and directed by **[@Carti404](https://github.com/Carti404)** and
-built hand-in-hand with **SWE-2**, Cognition AI's software engineering agent
+A **[Devnycs](https://tech-service.com.mx)** project, conceived and directed
+by **[@Carti404](https://github.com/Carti404)** and built hand-in-hand with
+**SWE-2**, Cognition AI's software engineering agent
 ([Devin](https://devin.ai)) — idea, product calls and field testing by the
 human; implementation, CI and docs by the agent. See [AUTHORS.md](AUTHORS.md).
 
