@@ -9,6 +9,9 @@ This project implements an open, community-driven version of the
 [WICG PWA-driven Widgets proposal](https://microsoftedge.github.io/MSEdgeExplainers/PWAWidgets/)
 for Android, aligned with the `widgets` manifest member.
 
+**Live demo PWA**: https://carti404.github.io/pwa-widgets/examples/demo-pwa/
+— declares two widgets (`trains`, `status`) you can inspect right now.
+
 ## How it works
 
 ```json
