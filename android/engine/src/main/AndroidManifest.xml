@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- Bind handshake: pwawidgets://bind?pwa=..&tag=..&data=..&token=..
+             Merged into every consuming app — shells don't redeclare it. -->
+        <activity
+            android:name=".bind.BindWidgetActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pwawidgets" android:host="bind" />
+            </intent-filter>
+        </activity>
+
+        <!-- Generic slot: claims any pending binding regardless of tag.
+             Shells add named receivers (PwaWidgetReceiver.pendingTag) on top
+             of this — the launcher picker then lists each widget by name. -->
+        <receiver
+            android:name=".widget.PwaWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_slot_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pwa_widget_info" />
+        </receiver>
+    </application>
+</manifest>

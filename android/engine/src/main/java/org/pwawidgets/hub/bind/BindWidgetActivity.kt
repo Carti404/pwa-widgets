@@ -80,14 +80,40 @@ class BindWidgetActivity : Activity() {
     private fun requestPin(tag: String): Boolean {
         val manager = AppWidgetManager.getInstance(this)
         if (!manager.isRequestPinAppWidgetSupported) return false
-        val receiver = when (tag) {
-            "sales" -> org.pwawidgets.hub.widget.SalesWidgetReceiver::class.java
-            "notifications" -> org.pwawidgets.hub.widget.NotificationsWidgetReceiver::class.java
-            "catalog" -> org.pwawidgets.hub.widget.CatalogWidgetReceiver::class.java
-            else -> PwaWidgetReceiver::class.java
-        }
-        val provider = ComponentName(this, receiver)
+        val provider = ComponentName(this, receiverForTag(tag))
         return manager.requestPinAppWidget(provider, null, null)
+    }
+
+    /**
+     * Resolves the provider for `tag` by scanning this app's own
+     * APPWIDGET_UPDATE receivers: each PwaWidgetReceiver subclass is
+     * instantiated (system-style, no-arg) and asked for its pendingTag().
+     * Exact tag match wins; the pendingTag()==null receiver is the generic
+     * fallback — so shells only declare receivers, no pin map to maintain.
+     */
+    private fun receiverForTag(tag: String): Class<out PwaWidgetReceiver> {
+        val receivers = packageManager.queryBroadcastReceivers(
+            android.content.Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .setPackage(packageName),
+            0,
+        )
+        var generic: Class<out PwaWidgetReceiver>? = null
+        for (info in receivers) {
+            val cls = runCatching {
+                @Suppress("UNCHECKED_CAST")
+                Class.forName(info.activityInfo.name) as Class<out PwaWidgetReceiver>
+            }.getOrNull() ?: continue
+            if (!PwaWidgetReceiver::class.java.isAssignableFrom(cls)) continue
+            val instance = runCatching {
+                cls.getDeclaredConstructor().newInstance()
+            }.getOrNull() ?: continue
+            when (val claimed = instance.pendingTag()) {
+                tag -> return cls
+                null -> generic = cls
+                else -> Unit
+            }
+        }
+        return generic ?: PwaWidgetReceiver::class.java
     }
 
     private fun fail() {

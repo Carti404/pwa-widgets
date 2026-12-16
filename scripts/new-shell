@@ -8,9 +8,10 @@ Ejemplo:
   ./scripts/new-shell com.acme.store https://tienda.acme.com "Acme Store" \
       --tags 'sales:Ventas del día,catalog:Catálogo'
 
-Copia el motor completo desde android/arbora (fuente única: tus shells heredan
-los fixes del motor automáticamente) y regenera los puntos por-tag: receivers,
-entradas del picker en el manifest, labels y el mapeo de pin por tag.
+Copia la shell desde android/arbora (el motor vive en android/engine — tu
+shell lo consume como dependencia) y regenera los puntos por-tag: receivers,
+entradas del picker en el manifest y labels. El pin del bind resuelve el
+provider correcto solo (BindWidgetActivity escanea pendingTag()).
 """
 import re
 import shutil
@@ -117,11 +118,12 @@ def main() -> None:
             for tag, _ in tags
         )
         m = re.sub(
-            r"        <!-- One provider per manifest widget.*?-->\n(.*?)        <!-- Generic slot",
+            r"        <!-- One provider per manifest widget.*?-->\n.*?\n    </application>",
             f"        <!-- One provider per manifest widget: the launcher picker lists them\n"
             f"             by name (Chrome-style) and each claims only bindings whose tag\n"
-            f"             matches (PwaWidgetReceiver.pendingTag). -->\n{recv_block}\n"
-            f"        <!-- Generic slot",
+            f"             matches (PwaWidgetReceiver.pendingTag). The generic slot and\n"
+            f"             the bind activity come merged in from the engine. -->\n"
+            f"{recv_block}\n\n    </application>",
             m,
             flags=re.S,
         )
@@ -138,25 +140,8 @@ def main() -> None:
             f'    <string name="widget_{tag.replace("-", "_")}_name">{label}</string>\n'
             for tag, label in tags
         )
-        s = s.replace(
-            '    <string name="add_pwa_hint"',
-            f"{labels}    <string name=\"add_pwa_hint\"",
-        )
+        s = s.replace("</resources>", f"{labels}</resources>")
         strings.write_text(s)
-
-        bind = dst / "src/main/java/org/pwawidgets/hub/bind/BindWidgetActivity.kt"
-        b = bind.read_text()
-        when = "\n".join(
-            f'            "{tag}" -> org.pwawidgets.hub.widget.{camel(tag)}WidgetReceiver::class.java'
-            for tag, _ in tags
-        )
-        b = re.sub(
-            r"val receiver = when \(tag\) \{.*?\}",
-            "val receiver = when (tag) {\n" + when + "\n            else -> PwaWidgetReceiver::class.java\n        }",
-            b,
-            flags=re.S,
-        )
-        bind.write_text(b)
 
     # --- Registrar módulo ----------------------------------------------------
     settings = ROOT / "android" / "settings.gradle.kts"

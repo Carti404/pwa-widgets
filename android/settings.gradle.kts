@@ -13,5 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "pwa-widgets"
+include(":engine")
 include(":app")
 include(":arbora")

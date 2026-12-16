@@ -5,10 +5,4 @@
     <string name="widget_sales_name">Ventas del día</string>
     <string name="widget_notifications_name">Notificaciones</string>
     <string name="widget_catalog_name">Catálogo</string>
-    <string name="add_pwa_hint">Paste a PWA URL</string>
-    <string name="bind_success">Widget connected</string>
-    <string name="bind_pin_prompt">Confirm to place the widget</string>
-    <string name="bind_error">Could not connect the widget</string>
-    <string name="widget_unavailable">Widget unavailable</string>
-    <string name="widget_rebind_needed">Tap to reconnect</string>
 </resources>
