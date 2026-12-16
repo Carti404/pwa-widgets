@@ -2,9 +2,11 @@ package org.pwawidgets.hub
 
 import android.app.Application
 import java.net.URI
+import androidx.glance.appwidget.updateAll
 import org.pwawidgets.hub.data.ManifestRepository
 import org.pwawidgets.hub.data.WidgetBinding
 import org.pwawidgets.hub.data.WidgetStore
+import org.pwawidgets.hub.widget.PwaWidget
 import org.pwawidgets.hub.widget.WidgetRefreshScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +46,9 @@ class PwaWidgetsApp : Application() {
                 }
             if (pending.isNotEmpty()) {
                 WidgetStore(this@PwaWidgetsApp).queuePendingPlacements(pending)
+                // Widgets placed before this seed ran stay unbound until the
+                // next render — re-render now so their tag-aware claim lands.
+                PwaWidget().updateAll(this@PwaWidgetsApp)
             }
         }
     }

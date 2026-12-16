@@ -4,6 +4,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.os.Bundle
+import androidx.glance.appwidget.updateAll
 import android.widget.Toast
 import org.pwawidgets.hub.R
 import org.pwawidgets.hub.data.ManifestRepository
@@ -64,6 +65,9 @@ class BindWidgetActivity : Activity() {
             )
             WidgetStore(this@BindWidgetActivity).setPendingPlacement(binding)
             PendingBindings.save(this@BindWidgetActivity, binding)
+            // An already-placed widget of this tag claims the binding on its
+            // next render — no remove-and-replace needed.
+            org.pwawidgets.hub.widget.PwaWidget().updateAll(this@BindWidgetActivity)
             val pinned = requestPin(tag)
             toast(
                 getString(if (pinned) R.string.bind_pin_prompt else R.string.bind_success),

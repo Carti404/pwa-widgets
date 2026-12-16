@@ -94,9 +94,11 @@ class PwaWidget : GlanceAppWidget() {
             val store = WidgetStore(context)
             var binding = appWidgetId?.let { store.get(it) }
             // Self-healing claim: an unbound instance picks up the pending
-            // placement regardless of onUpdate/selection ordering.
+            // binding of its provider's tag regardless of onUpdate/seed
+            // ordering (the manifest seed may land after the placement).
             if (binding == null && appWidgetId != null) {
-                binding = store.claimPendingPlacement()?.also {
+                val tag = WidgetIds.providerTag(context, appWidgetId)
+                binding = store.claimPendingFor(tag)?.also {
                     store.put(appWidgetId, it)
                     WidgetRefreshScheduler.enqueueOnce(context)
                 }

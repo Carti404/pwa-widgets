@@ -20,6 +20,17 @@ object WidgetIds {
             .mapNotNull { (it as? AppWidgetId)?.appWidgetId }
 
     fun fromGlance(id: GlanceId): Int? = (id as? AppWidgetId)?.appWidgetId
+
+    /** Tag of the receiver class that owns this instance (null = generic). */
+    fun providerTag(context: Context, appWidgetId: Int): String? {
+        val cn = runCatching {
+            AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider
+        }.getOrNull() ?: return null
+        return runCatching {
+            Class.forName(cn.className).getDeclaredConstructor()
+                .newInstance() as? PwaWidgetReceiver
+        }.getOrNull()?.pendingTag()
+    }
 }
 
 open class PwaWidgetReceiver : GlanceAppWidgetReceiver() {
