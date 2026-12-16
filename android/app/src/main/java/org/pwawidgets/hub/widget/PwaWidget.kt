@@ -1,0 +1,123 @@
+package org.pwawidgets.hub.widget
+
+import android.content.Context
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.action.clickable
+import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.padding
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import android.content.Intent
+import android.net.Uri
+import androidx.glance.layout.Box
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.height
+import androidx.glance.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.glance.GlanceComposable
+import org.pwawidgets.hub.data.WidgetPayload
+import org.pwawidgets.hub.data.WidgetStore
+
+/**
+ * Renders a bound widget's last-known payload with Glance → RemoteViews.
+ * The four v0 templates map onto fixed native layouts; unknown templates
+ * surface as unavailable per spec.
+ */
+class PwaWidget : GlanceAppWidget() {
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appWidgetId = WidgetIds.fromGlance(id)
+        val store = WidgetStore(context)
+        val binding = appWidgetId?.let { store.get(it) }
+        val payload = appWidgetId?.let { PayloadCache.get(context, it) }
+
+        provideContent {
+            when {
+                binding == null -> Unavailable("No PWA bound")
+                payload?.state == "unbound" -> Unavailable("Tap to reconnect", binding.startUrl)
+                payload == null || payload.state == "error" -> Unavailable("Widget unavailable")
+                payload.state == "empty" -> Unavailable("Nothing to show")
+                else -> PayloadView(payload, binding.definition.click ?: binding.startUrl)
+            }
+        }
+    }
+}
+
+@GlanceComposable
+private fun PayloadView(payload: WidgetPayload, clickUrl: String?) {
+    val modifier = clickUrl?.let {
+        GlanceModifier.clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))))
+    } ?: GlanceModifier
+
+    when (payload.template ?: "text") {
+        "list" -> ListTemplate(payload, modifier)
+        "stat" -> StatTemplate(payload, modifier)
+        "text", "image" -> TextTemplate(payload, modifier) // image falls back to alt text in v0
+        else -> Unavailable("Unsupported template")
+    }
+}
+
+@GlanceComposable
+private fun TextTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
+    Column(modifier.fillMaxSize().padding(12.dp)) {
+        payload.title?.let { Text(it, style = TextStyle(fontWeight = FontWeight.Bold)) }
+        payload.body?.let { Text(it) }
+        payload.footer?.let {
+            Spacer(GlanceModifier.height(4.dp))
+            Text(it, style = TextStyle(color = ColorProvider(Color.Gray)))
+        }
+    }
+}
+
+@GlanceComposable
+private fun ListTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
+    Column(modifier.fillMaxSize().padding(12.dp)) {
+        payload.title?.let { Text(it, style = TextStyle(fontWeight = FontWeight.Bold)) }
+        LazyColumn {
+            items(payload.items) { item ->
+                Column(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(item.title)
+                    item.subtitle?.let {
+                        Text(it, style = TextStyle(color = ColorProvider(Color.Gray)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@GlanceComposable
+private fun StatTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
+    Column(
+        modifier.fillMaxSize().padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        payload.label?.let { Text(it, style = TextStyle(color = ColorProvider(Color.Gray))) }
+        Text(
+            (payload.value.orEmpty()) + (payload.unit?.let { " $it" } ?: ""),
+            style = TextStyle(fontWeight = FontWeight.Bold),
+        )
+    }
+}
+
+@GlanceComposable
+private fun Unavailable(message: String, clickUrl: String? = null) {
+    val modifier = clickUrl?.let {
+        GlanceModifier.clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))))
+    } ?: GlanceModifier
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(message)
+    }
+}

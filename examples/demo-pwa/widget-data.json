@@ -1,0 +1,12 @@
+{
+  "template": "list",
+  "title": "Next trains",
+  "items": [
+    { "title": "08:12 → Central", "subtitle": "Platform 4 · on time", "click": "https://demo.example.com/departures/0812" },
+    { "title": "08:27 → Central", "subtitle": "Platform 4 · +5 min", "click": "https://demo.example.com/departures/0827" },
+    { "title": "08:41 → Riverside", "subtitle": "Platform 1 · on time", "click": "https://demo.example.com/departures/0841" }
+  ],
+  "updated_at": "2026-12-16T08:10:00Z",
+  "expires": "2026-12-16T08:25:00Z",
+  "state": "ok"
+}

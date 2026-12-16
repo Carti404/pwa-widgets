@@ -1,0 +1,31 @@
+{
+  "name": "pwa-widgets-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for PWA Widgets on Android: inspect PWAs, validate the `widgets` manifest member, scaffold widget definitions, preview data endpoints and build bind links.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "bin": {
+    "pwa-widgets-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "ajv": "^8.12.0",
+    "ajv-formats": "^3.0.1",
+    "zod": "^3.23.0"
+  },
+  "keywords": [
+    "mcp",
+    "pwa",
+    "widgets",
+    "android",
+    "web-app-manifest"
+  ]
+}

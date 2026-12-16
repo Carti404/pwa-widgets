@@ -1,0 +1,57 @@
+package org.pwawidgets.hub.widget
+
+import android.content.Context
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.updateAll
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+import org.pwawidgets.hub.data.WidgetDataFetcher
+import org.pwawidgets.hub.data.WidgetStore
+
+/**
+ * Periodic refresh of every bound widget. WorkManager enforces the platform
+ * floor of ~15 minutes; per-widget `update` requests below that are clamped —
+ * this is the honest Android substitute for Periodic Background Sync.
+ */
+object WidgetRefreshScheduler {
+    private const val WORK_NAME = "pwa-widget-refresh"
+
+    fun enqueue(context: Context) {
+        val request = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(15, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            request,
+        )
+    }
+}
+
+class WidgetRefreshWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val store = WidgetStore(applicationContext)
+        val fetcher = WidgetDataFetcher()
+
+        for ((appWidgetId, binding) in store.all()) {
+            when (val result = fetcher.fetch(binding)) {
+                is WidgetDataFetcher.Result.Ok ->
+                    PayloadCache.put(applicationContext, appWidgetId, result.payload)
+                WidgetDataFetcher.Result.Unbound ->
+                    PayloadCache.markUnbound(applicationContext, appWidgetId)
+                is WidgetDataFetcher.Result.Failed ->
+                    Unit // keep last good payload
+            }
+        }
+
+        PwaWidget().updateAll(applicationContext)
+        return Result.success()
+    }
+}

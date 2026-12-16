@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pwawidgets.dev/schemas/widgets-manifest.schema.json",
+  "title": "PWA Widgets manifest member",
+  "description": "Schema for the `widgets` member of a Web App Manifest, as defined by spec/explainer.md. Validates the value of the top-level `widgets` key, not the whole manifest.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/widget" },
+  "$defs": {
+    "widget": {
+      "type": "object",
+      "required": ["name", "description", "tag", "template", "data"],
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Widget title shown in the picker."
+        },
+        "short_name": {
+          "type": "string",
+          "description": "Short title for constrained cells."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Widget description shown in the picker."
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Stable identifier used in bind links and updates."
+        },
+        "template": {
+          "type": "string",
+          "enum": ["text", "list", "stat", "image"],
+          "description": "Named host template. Unknown values are ignored by hosts."
+        },
+        "data": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "HTTPS URL returning the widget payload."
+        },
+        "type": {
+          "type": "string",
+          "default": "application/vnd.pwawidgets+json",
+          "description": "MIME type of the payload."
+        },
+        "update": {
+          "type": "integer",
+          "minimum": 60,
+          "description": "Requested refresh period in seconds; hosts clamp to platform minimums."
+        },
+        "auth": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether `data` requires a bound token (bind handshake)."
+        },
+        "multiple": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether several instances may be added."
+        },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[1-6]x[1-6]$"
+          },
+          "description": "Supported grid sizes, e.g. [\"2x2\", \"4x2\"]."
+        },
+        "click": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "URL opened on tap; defaults to the PWA start_url."
+        },
+        "icons": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/imageResource" },
+          "description": "Widget-specific icons; falls back to manifest icons."
+        },
+        "screenshots": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/imageResource" },
+          "description": "Picker preview images."
+        }
+      }
+    },
+    "imageResource": {
+      "type": "object",
+      "required": ["src", "sizes"],
+      "additionalProperties": true,
+      "properties": {
+        "src": { "type": "string" },
+        "sizes": { "type": "string" },
+        "type": { "type": "string" },
+        "label": { "type": "string" }
+      }
+    }
+  }
+}

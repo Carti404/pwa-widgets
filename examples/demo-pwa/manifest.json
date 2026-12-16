@@ -1,0 +1,40 @@
+{
+  "name": "Metro Demo",
+  "short_name": "Metro",
+  "description": "Demo PWA showcasing the widgets manifest member",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4285F4",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "widgets": [
+    {
+      "name": "Next trains",
+      "description": "Departure times for your saved stations",
+      "tag": "trains",
+      "template": "list",
+      "data": "./widget-data.json",
+      "update": 900,
+      "auth": false,
+      "multiple": true,
+      "sizes": ["2x2", "4x2"],
+      "click": "https://demo.example.com/departures",
+      "screenshots": [
+        { "src": "/shots/trains-widget.png", "sizes": "640x400", "label": "Next trains widget" }
+      ]
+    },
+    {
+      "name": "Service status",
+      "description": "Current network status",
+      "tag": "status",
+      "template": "text",
+      "data": "./widget-status.json",
+      "update": 1800,
+      "auth": false
+    }
+  ]
+}
