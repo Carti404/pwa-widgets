@@ -23,12 +23,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install SDK components
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses > /dev/null || true
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          $SDKM "platforms;android-35" "build-tools;35.0.0"
+          yes | $SDKM --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
