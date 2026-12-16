@@ -1,0 +1,2 @@
+# Disables Jekyll processing on GitHub Pages: files are served as-is, which
+# keeps manifest.json and widget payloads at stable URLs with the right bytes.

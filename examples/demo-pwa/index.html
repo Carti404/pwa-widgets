@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#4285F4" />
+  <title>Metro Demo — PWA Widgets</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1420;
+      color: #e8ecf4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+    main { max-width: 34rem; width: 100%; }
+    img.logo { width: 96px; height: 96px; border-radius: 24px; }
+    h1 { font-size: 1.6rem; margin: 0.75rem 0 0.25rem; }
+    p.sub { color: #9aa5b8; margin-top: 0; }
+    .card {
+      background: #1a2132;
+      border: 1px solid #2a3550;
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .card h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+    code {
+      background: #0f1420;
+      padding: 0.15em 0.4em;
+      border-radius: 6px;
+      font-size: 0.85em;
+    }
+    pre {
+      background: #0f1420;
+      border-radius: 10px;
+      padding: 0.9rem;
+      overflow-x: auto;
+      font-size: 0.8rem;
+    }
+    button, a.btn {
+      display: inline-block;
+      background: #4285F4;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0.7rem 1.2rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-decoration: none;
+      margin-right: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    a.secondary { background: #2a3550; }
+    ul { padding-left: 1.2rem; line-height: 1.7; }
+    .es { color: #9aa5b8; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="./icons/icon-512.png" alt="Metro Demo logo" />
+    <h1>Metro Demo</h1>
+    <p class="sub">
+      A demo PWA that declares Android home screen widgets in its manifest —
+      <span class="es">una PWA de ejemplo que declara widgets de Android en su manifest.</span>
+    </p>
+
+    <div class="card">
+      <h2>1 · Install the PWA <span class="es">/ instala la PWA</span></h2>
+      <p>Installable from Chrome on Android as a regular WebAPK.</p>
+      <button id="install" hidden>Install app</button>
+    </div>
+
+    <div class="card">
+      <h2>2 · Declared widgets <span class="es">/ widgets declarados</span></h2>
+      <ul>
+        <li><code>trains</code> — <code>list</code> template, public data</li>
+        <li><code>status</code> — <code>text</code> template, public data</li>
+      </ul>
+      <a class="btn secondary" href="./manifest.json">manifest.json</a>
+      <a class="btn secondary" href="./widget-data.json">widget-data.json</a>
+      <a class="btn secondary" href="./widget-status.json">widget-status.json</a>
+    </div>
+
+    <div class="card">
+      <h2>3 · Bind flow <span class="es">/ flujo de vinculación</span></h2>
+      <p>
+        For <code>auth: true</code> widgets, the PWA hands a scoped token to the
+        hub app through a deep link. This demo link carries a fake token:
+        <span class="es">para widgets con <code>auth: true</code>, la PWA entrega
+        un token de scope limitado a la app hub por deep link.</span>
+      </p>
+      <a class="btn" id="bind" href="#">Connect widget (demo)</a>
+    </div>
+
+    <div class="card">
+      <h2>Spec <span class="es">/ especificación</span></h2>
+      <p>
+        Implements the <code>widgets</code> manifest member —
+        <a href="https://github.com/Carti404/pwa-widgets" style="color:#8ab4f8">github.com/Carti404/pwa-widgets</a>
+      </p>
+      <pre>{
+  "widgets": [{
+    "name": "Next trains",
+    "tag": "trains",
+    "template": "list",
+    "data": "…/widget-data.json",
+    "update": 900
+  }]
+}</pre>
+    </div>
+  </main>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    let deferredPrompt;
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("install").hidden = false;
+    });
+    document.getElementById("install").addEventListener("click", () => {
+      deferredPrompt?.prompt();
+    });
+
+    // Demo bind link — a real deployment generates a per-user scoped token
+    // server-side. The hub app validates it against the data endpoint.
+    document.getElementById("bind").href =
+      "pwawidgets://bind?" + new URLSearchParams({
+        pwa: location.origin,
+        tag: "trains",
+        data: new URL("./widget-data.json", location.href).href,
+        token: "demo-not-a-real-token",
+      });
+  </script>
+</body>
+</html>
