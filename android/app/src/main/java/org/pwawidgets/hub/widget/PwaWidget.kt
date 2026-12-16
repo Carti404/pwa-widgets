@@ -103,7 +103,27 @@ class PwaWidget : GlanceAppWidget() {
                     WidgetRefreshScheduler.enqueueOnce(context)
                 }
             }
-            val payload = appWidgetId?.let { PayloadCache.get(context, it) }
+            var payload = appWidgetId?.let { PayloadCache.get(context, it) }
+            // First paint / missed sync: fetch inline. WorkManager windows
+            // can be deferred indefinitely by OEM savers — a bound widget
+            // should never sit on "unavailable" when it can fetch now.
+            if (payload == null && binding != null && appWidgetId != null) {
+                val fetcher = WidgetDataFetcher()
+                when (val result = fetcher.fetch(binding)) {
+                    is WidgetDataFetcher.Result.Ok -> {
+                        PayloadCache.put(context, appWidgetId, result.payload)
+                        BitmapCache.sync(context, fetcher, binding, result.payload)
+                    }
+                    WidgetDataFetcher.Result.Unbound ->
+                        PayloadCache.markUnbound(context, appWidgetId)
+                    is WidgetDataFetcher.Result.Failed ->
+                        PayloadCache.put(
+                            context, appWidgetId,
+                            errorPayload(result.reason, binding.definition.data),
+                        )
+                }
+                payload = PayloadCache.get(context, appWidgetId)
+            }
             binding to payload
         }.fold({ it }, { null to null })
 
