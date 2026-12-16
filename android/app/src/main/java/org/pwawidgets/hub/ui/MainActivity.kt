@@ -1,66 +1,115 @@
 package org.pwawidgets.hub.ui
 
-import android.appwidget.AppWidgetManager
+import android.graphics.Typeface
 import android.os.Bundle
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import java.net.URI
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.pwawidgets.hub.bind.PendingBindings
 import org.pwawidgets.hub.data.ManifestRepository
-import org.pwawidgets.hub.widget.PwaWidgetReceiver
+import org.pwawidgets.hub.data.WebAppManifest
+import org.pwawidgets.hub.data.WidgetBinding
+import org.pwawidgets.hub.data.WidgetDefinition
+import org.pwawidgets.hub.data.WidgetStore
 
 /**
- * Minimal entry point: paste a PWA URL, see the widgets its manifest
- * declares, and get pointed at the launcher widget picker. v0 UI is
- * deliberately plain — the interesting surface is the widget itself.
+ * Entry point: paste a PWA URL, see the widgets its manifest declares, and tap
+ * one to mark it for placement. The next "PWA widget" the user drops on the
+ * launcher claims that selection (see PwaWidgetReceiver).
+ *
+ * v0 UI is deliberately plain — the interesting surface is the widget itself.
  */
 class MainActivity : AppCompatActivity() {
+
+    private val store by lazy { WidgetStore(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val input = EditText(this).apply { hint = "https://your-pwa.com" }
-        val output = TextView(this)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
             addView(input)
-            addView(output)
+            addView(list)
         }
         setContentView(layout)
 
         input.setOnEditorActionListener { view, _, _ ->
             val url = view.text.toString().trim()
-            if (url.isNotEmpty()) inspect(output, url)
+            if (url.isNotEmpty()) inspect(list, url)
             true
         }
     }
 
-    private fun inspect(output: TextView, url: String) {
-        output.text = "Fetching manifest…"
+    private fun inspect(list: LinearLayout, url: String) {
+        list.removeAllViews()
+        addLine(list, "Fetching manifest…")
         CoroutineScope(Dispatchers.Main).launch {
             val result = withContext(Dispatchers.IO) { ManifestRepository().inspect(url) }
-            output.text = result.fold(
-                onSuccess = { manifest ->
-                    if (manifest.widgets.isEmpty()) {
-                        "No `widgets` member in ${manifest.name ?: url}"
-                    } else {
-                        buildString {
-                            appendLine("${manifest.name ?: url} declares ${manifest.widgets.size} widget(s):")
-                            manifest.widgets.forEach { w ->
-                                appendLine("• ${w.name} [${w.template}] tag=${w.tag} auth=${w.auth}")
-                            }
-                            appendLine()
-                            append("Long-press your launcher → Widgets → PWA widget to place one.")
-                        }
-                    }
-                },
-                onFailure = { "Error: ${it.message}" },
+            list.removeAllViews()
+            result.fold(
+                onSuccess = { manifest -> showWidgets(list, url, manifest) },
+                onFailure = { addLine(list, "Error: ${it.message}") },
             )
         }
+    }
+
+    private fun showWidgets(list: LinearLayout, pageUrl: String, manifest: WebAppManifest) {
+        if (manifest.widgets.isEmpty()) {
+            addLine(list, "No `widgets` member in ${manifest.name ?: pageUrl}")
+            return
+        }
+        addLine(list, "${manifest.name ?: pageUrl} declares ${manifest.widgets.size} widget(s) — tap one, then place it from your launcher:")
+        manifest.widgets.forEach { widget ->
+            val row = TextView(this).apply {
+                text = "• ${widget.name} [${widget.template}]  tag=${widget.tag}  auth=${widget.auth}"
+                setPadding(0, 20, 0, 20)
+                textSize = 16f
+                setTypeface(typeface, Typeface.BOLD)
+                setOnClickListener { selectForPlacement(pageUrl, manifest, widget) }
+            }
+            list.addView(row)
+        }
+    }
+
+    private fun selectForPlacement(
+        pageUrl: String,
+        manifest: WebAppManifest,
+        widget: WidgetDefinition,
+    ) {
+        val origin = pageOrigin(pageUrl)
+        val startUrl = manifest.startUrl?.let { runCatching { URI(pageUrl).resolve(it).toString() }.getOrNull() }
+        // If the user already ran the bind handshake for this widget, its token
+        // is waiting in PendingBindings.
+        val pending = PendingBindings.claim(this, widget.tag)
+        val token = pending?.second
+
+        store.setPendingPlacement(WidgetBinding(origin, startUrl, widget, token))
+        Toast.makeText(
+            this,
+            "“${widget.name}” selected — add the PWA widget from your launcher",
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
+    private fun pageOrigin(url: String): String {
+        val uri = URI(url)
+        return buildString {
+            append(uri.scheme).append("://").append(uri.host)
+            if (uri.port >= 0) append(":").append(uri.port)
+        }
+    }
+
+    private fun addLine(list: LinearLayout, text: String) {
+        list.addView(TextView(this).apply { this.text = text })
     }
 }

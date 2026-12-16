@@ -39,7 +39,27 @@ class WidgetStore(context: Context) {
             }
             .toMap()
 
+    /**
+     * Single-slot placement chosen in MainActivity: the next widget instance
+     * placed on the launcher claims it (see PwaWidgetReceiver.onUpdate).
+     */
+    fun setPendingPlacement(binding: WidgetBinding) {
+        prefs.edit()
+            .putString(PENDING_KEY, json.encodeToString(binding.toStored()))
+            .apply()
+    }
+
+    fun claimPendingPlacement(): WidgetBinding? {
+        val raw = prefs.getString(PENDING_KEY, null) ?: return null
+        prefs.edit().remove(PENDING_KEY).apply()
+        return runCatching { json.decodeFromString<StoredBinding>(raw).toBinding() }.getOrNull()
+    }
+
     private fun key(appWidgetId: Int) = "widget_$appWidgetId"
+
+    private companion object {
+        const val PENDING_KEY = "pending_placement"
+    }
 
     @kotlinx.serialization.Serializable
     private data class StoredBinding(
