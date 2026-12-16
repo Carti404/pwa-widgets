@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.widget.Toast
 import org.pwawidgets.hub.R
 import org.pwawidgets.hub.data.ManifestRepository
+import org.pwawidgets.hub.data.WidgetBinding
+import org.pwawidgets.hub.data.WidgetStore
 import org.pwawidgets.hub.widget.PwaWidgetReceiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,8 +51,17 @@ class BindWidgetActivity : Activity() {
                 fail()
                 return@launch
             }
-            // A binding without an appWidgetId yet: stored under the tag so the
-            // next widget placement can claim it.
+            // Store the ready binding as the pending placement — provideGlance
+            // claims PENDING_KEY before anything else, so the widget placed by
+            // the pin request below gets this exact definition + token.
+            val resolved = definition.copy(
+                data = runCatching {
+                    java.net.URI(pwa).resolve(definition.data).toString()
+                }.getOrDefault(definition.data),
+            )
+            WidgetStore(this@BindWidgetActivity).setPendingPlacement(
+                WidgetBinding(pwaOrigin = pwa, startUrl = null, definition = resolved, token = token),
+            )
             PendingBindings.save(this@BindWidgetActivity, pwa, tag, token, data)
             val pinned = requestPin()
             toast(
