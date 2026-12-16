@@ -5,6 +5,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -28,6 +29,12 @@ object WidgetRefreshScheduler {
             ExistingPeriodicWorkPolicy.KEEP,
             request,
         )
+    }
+
+    /** One-shot refresh, e.g. right after a binding is claimed. */
+    fun enqueueOnce(context: Context) {
+        WorkManager.getInstance(context)
+            .enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
     }
 }
 

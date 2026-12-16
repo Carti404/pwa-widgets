@@ -44,7 +44,10 @@ class PwaWidget : GlanceAppWidget() {
             // Self-healing claim: an unbound instance picks up the pending
             // placement regardless of onUpdate/selection ordering.
             if (binding == null && appWidgetId != null) {
-                binding = store.claimPendingPlacement()?.also { store.put(appWidgetId, it) }
+                binding = store.claimPendingPlacement()?.also {
+                    store.put(appWidgetId, it)
+                    WidgetRefreshScheduler.enqueueOnce(context)
+                }
             }
             val payload = appWidgetId?.let { PayloadCache.get(context, it) }
             binding to payload
