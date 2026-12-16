@@ -57,8 +57,11 @@ tag-driven:
    `assetlinks.<module>.json` and serve it at
    `https://<your-domain>/.well-known/assetlinks.json`. Without it the app
    still works, it just shows the browser URL bar.
-5. **Auth widgets** — inside your panel, render a
-   `pwawidgets://bind?pwa=…&tag=…&data=…&token=…` link (see
+5. **Auth widgets** — drop `<pwa-widgets-menu>` into your panel
+   ([packages/panel-widgets-menu](../../packages/panel-widgets-menu)): a
+   header-style button that lists your widgets and fires the
+   `pwawidgets://bind` links. Point its `src` at an endpoint that returns
+   `{widgets:[{tag,name,bindUrl}]}` when tokens must be issued per user (see
    [auth.md](auth.md)). Public (`auth:false`) widgets seed automatically when
    the app launches — no link needed.
 

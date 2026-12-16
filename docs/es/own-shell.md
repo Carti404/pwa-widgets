@@ -59,10 +59,13 @@ los tags:
    `assetlinks.<módulo>.json` y sírvelo en
    `https://<tu-dominio>/.well-known/assetlinks.json`. Sin él la app funciona
    igual, solo se ve la barra de URL del navegador.
-5. **Widgets con auth** — dentro de tu panel, muestra un link
-   `pwawidgets://bind?pwa=…&tag=…&data=…&token=…` (ver
-   [auth.md](auth.md)). Los públicos (`auth:false`) se siembran solos al abrir
-   la app — no necesitan link.
+5. **Widgets con auth** — inserta `<pwa-widgets-menu>` en tu panel
+   ([packages/panel-widgets-menu](../../packages/panel-widgets-menu)): un
+   botón de header que lista tus widgets y dispara los links
+   `pwawidgets://bind`. Apunta su `src` a un endpoint que devuelva
+   `{widgets:[{tag,name,bindUrl}]}` cuando los tokens se emiten por usuario
+   (ver [auth.md](auth.md)). Los públicos (`auth:false`) se siembran solos al
+   abrir la app — no necesitan link.
 
 ## Para agentes de IA (MCP)
 

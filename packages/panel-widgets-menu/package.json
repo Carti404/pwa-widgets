@@ -1,0 +1,26 @@
+{
+  "name": "pwa-widgets-menu",
+  "version": "0.1.0",
+  "description": "Framework-agnostic <pwa-widgets-menu> web component: lists a PWA's declared widgets and fires pwawidgets://bind deep links for the Android shell/hub apps.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/pwa-widgets-menu.js",
+  "module": "src/pwa-widgets-menu.js",
+  "exports": {
+    ".": "./src/pwa-widgets-menu.js"
+  },
+  "files": [
+    "src/"
+  ],
+  "scripts": {
+    "test": "node test/smoke.mjs"
+  },
+  "keywords": [
+    "pwa",
+    "widgets",
+    "android",
+    "web-component",
+    "custom-element",
+    "web-app-manifest"
+  ]
+}

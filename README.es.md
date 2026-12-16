@@ -52,6 +52,7 @@ cubriendo todos los templates y campos de personalización.
 | `android/` | La app hub open-source (Kotlin + Glance + WorkManager); `android/arbora` es un ejemplo de shell con marca propia |
 | `scripts/new-shell` | Generador: clona el módulo shell con tu app id, URL de panel, nombre y receivers por tag |
 | `packages/mcp-server/` | Servidor MCP: inspeccionar PWAs, validar manifests, generar widgets y shells |
+| `packages/panel-widgets-menu/` | Web component `<pwa-widgets-menu>`: entrada permanente "añadir widget" para paneles |
 | `docs/` | Documentación para desarrolladores (`en/`, `es/`) |
 | `examples/` | Manifest de una PWA de ejemplo y payload de datos |
 
