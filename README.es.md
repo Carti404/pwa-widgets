@@ -11,7 +11,8 @@ Este proyecto implementa una versión abierta y comunitaria de la
 para Android, alineada con el miembro `widgets` del manifest.
 
 **Demo PWA en vivo**: https://carti404.github.io/pwa-widgets/examples/demo-pwa/
-— declara dos widgets (`trains`, `status`) que puedes inspeccionar ahora mismo.
+— declara cinco widgets (`trains`, `status`, `steps`, `weather`, `cam`)
+cubriendo todos los templates y campos de personalización.
 
 **Instala la app hub**: https://github.com/Carti404/pwa-widgets/releases/download/latest/app-debug.apk
 — siempre la build CI más reciente (firmada debug, solo sideload).
@@ -61,14 +62,41 @@ Ver [docs/es/getting-started.md](docs/es/getting-started.md)
 ## Inicio rápido para asistentes de IA
 
 El paquete `packages/mcp-server` expone herramientas MCP (`inspect_pwa`,
-`validate_widgets`, `scaffold_widget`, `build_bind_link`) para que cualquier
-asistente compatible con MCP ayude a un desarrollador a añadir widgets a su PWA.
+`widget_contract`, `scaffold_widget`, `validate_payload`, `preview_data`,
+`build_bind_link`…) para que cualquier asistente compatible con MCP ayude a
+un desarrollador a añadir widgets a su PWA.
 
 ```bash
 cd packages/mcp-server
 npm install
 npm start   # transporte stdio
 ```
+
+## Plataformas y roadmap
+
+- **Android** — la app hub en `android/` (funcionando hoy, APK por CI).
+- **iOS** — un gemelo con WidgetKit: mismo miembro `widgets` y contrato de
+  payload, TimelineProvider en lugar de WorkManager. Planeado como `ios/` —
+  requiere cuenta de Apple Developer para distribuir.
+- **Windows** — el payload mapea de forma natural a Adaptive Cards para el
+  Widgets Board (requiere app empaquetada) o un host de escritorio propio.
+
+El contrato es idéntico en todas las plataformas — solo cambia el host.
+
+## Créditos
+
+Concebido y dirigido por **[@Carti404](https://github.com/Carti404)** y
+construido de la mano de **SWE-2**, el agente de ingeniería de software de
+Cognition AI ([Devin](https://devin.ai)) — idea, decisiones de producto y
+pruebas de campo del humano; implementación, CI y documentación del agente.
+Ver [AUTHORS.md](AUTHORS.md).
+
+## Apoya el proyecto
+
+Si te sirve, puedes apoyar el trabajo futuro (publicación en F-Droid,
+infra de iOS, docs) con los enlaces de
+[`.github/FUNDING.yml`](.github/FUNDING.yml) — o contribuyendo código, issues
+y traducciones. Todo ayuda.
 
 ## Estado
 

@@ -10,7 +10,8 @@ This project implements an open, community-driven version of the
 for Android, aligned with the `widgets` manifest member.
 
 **Live demo PWA**: https://carti404.github.io/pwa-widgets/examples/demo-pwa/
-— declares two widgets (`trains`, `status`) you can inspect right now.
+— declares five widgets (`trains`, `status`, `steps`, `weather`, `cam`)
+showcasing every template and theming field.
 
 **Install the hub app**: https://github.com/Carti404/pwa-widgets/releases/download/latest/app-debug.apk
 — always the newest CI build (debug-signed, sideload only).
@@ -60,14 +61,40 @@ See [docs/en/getting-started.md](docs/en/getting-started.md)
 ## Quick start for AI assistants
 
 The `packages/mcp-server` package exposes MCP tools (`inspect_pwa`,
-`validate_widgets`, `scaffold_widget`, `build_bind_link`) so any MCP-capable
-assistant can help a developer add widgets to their PWA.
+`widget_contract`, `scaffold_widget`, `validate_payload`, `preview_data`,
+`build_bind_link`…) so any MCP-capable assistant can help a developer add
+widgets to their PWA.
 
 ```bash
 cd packages/mcp-server
 npm install
 npm start   # stdio transport
 ```
+
+## Platforms & roadmap
+
+- **Android** — the hub app in `android/` (working today, CI-built APK).
+- **iOS** — a WidgetKit twin: same `widgets` member + payload contract,
+  TimelineProvider entries instead of WorkManager. Planned as `ios/` —
+  needs an Apple Developer account for distribution.
+- **Windows** — the payload maps naturally onto Adaptive Cards for the
+  Widgets Board (packaged app required) or a desktop companion host.
+
+The contract stays identical across platforms — only the host changes.
+
+## Credits
+
+Conceived and directed by **[@Carti404](https://github.com/Carti404)** and
+built hand-in-hand with **SWE-2**, Cognition AI's software engineering agent
+([Devin](https://devin.ai)) — idea, product calls and field testing by the
+human; implementation, CI and docs by the agent. See [AUTHORS.md](AUTHORS.md).
+
+## Support the project
+
+If this helps you, you can support ongoing work (F-Droid publishing, iOS
+build infra, docs) via the links in
+[`.github/FUNDING.yml`](.github/FUNDING.yml) — or contribute code, issues and
+translations. Every bit helps.
 
 ## Status
 
