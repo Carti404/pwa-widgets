@@ -54,7 +54,18 @@ class WidgetRefreshWorker(
                 WidgetDataFetcher.Result.Unbound ->
                     PayloadCache.markUnbound(applicationContext, appWidgetId)
                 is WidgetDataFetcher.Result.Failed ->
-                    Unit // keep last good payload
+                    // Surface the real reason inside the widget — remote
+                    // debugging without logcat access.
+                    if (PayloadCache.get(applicationContext, appWidgetId) == null) {
+                        PayloadCache.put(
+                            applicationContext, appWidgetId,
+                            org.pwawidgets.hub.data.WidgetPayload(
+                                state = "error",
+                                title = "Fetch failed",
+                                body = "${result.reason} — ${binding.definition.data}",
+                            ),
+                        )
+                    }
             }
         }
 

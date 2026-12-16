@@ -62,7 +62,8 @@ class PwaWidget : GlanceAppWidget() {
             when {
                 binding == null -> Unavailable("No PWA bound")
                 payload?.state == "unbound" -> Unavailable("Tap to reconnect", binding.startUrl)
-                payload == null || payload.state == "error" -> Unavailable("Widget unavailable")
+                payload?.state == "error" -> PayloadView(payload, null) // shows the failure reason
+                payload == null -> Unavailable("Widget unavailable")
                 payload.state == "empty" -> Unavailable("Nothing to show")
                 else -> PayloadView(payload, binding.definition.click ?: binding.startUrl)
             }
