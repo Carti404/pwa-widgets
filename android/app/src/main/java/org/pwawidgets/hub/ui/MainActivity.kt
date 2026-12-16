@@ -104,12 +104,18 @@ class MainActivity : AppCompatActivity() {
     ) {
         val origin = pageOrigin(pageUrl)
         val startUrl = manifest.startUrl?.let { runCatching { URI(pageUrl).resolve(it).toString() }.getOrNull() }
+        // Manifests may declare relative `data` (e.g. /api/widgets/sales) —
+        // normalize to absolute so the fetcher's https:// requirement holds.
+        val resolved = widget.copy(
+            data = runCatching { URI(pageUrl).resolve(widget.data).toString() }
+                .getOrDefault(widget.data),
+        )
         // If the user already ran the bind handshake for this widget, its token
         // is waiting in PendingBindings.
         val pending = PendingBindings.claim(this, widget.tag)
         val token = pending?.second
 
-        val binding = WidgetBinding(origin, startUrl, widget, token)
+        val binding = WidgetBinding(origin, startUrl, resolved, token)
         val instances = store.all().toSortedMap()
 
         if (instances.isEmpty()) {
