@@ -13,9 +13,21 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true">
+            <meta-data
+                android:name="android.support.customtabs.trusted.DEFAULT_URL"
+                android:value="https://arbora.mundoterapeuta.com" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- App Links: verified once assetlinks.json is live on the
+                 domain; opens the panel inside this app, not the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="arbora.mundoterapeuta.com" />
             </intent-filter>
         </activity>
 

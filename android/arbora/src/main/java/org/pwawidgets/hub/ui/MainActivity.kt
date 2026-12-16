@@ -1,10 +1,7 @@
 package org.pwawidgets.hub.ui
 
-import android.app.Activity
-import android.net.Uri
 import android.os.Bundle
-import androidx.browser.trusted.TrustedWebActivityIntentBuilder
-import androidx.browser.trusted.TwaLauncher
+import com.google.androidbrowserhelper.trusted.LauncherActivity
 import java.net.URI
 import org.pwawidgets.hub.data.ManifestRepository
 import org.pwawidgets.hub.data.WidgetBinding
@@ -14,34 +11,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Arbora shell: abre el panel en Trusted Web Activity y siembra el widget
- * público del catálogo para que aparezca en el picker del launcher tras
- * instalar — la app se siente nativa: PWA como UI + widgets incluidos.
+ * Arbora shell: opens the panel in a Trusted Web Activity (LauncherActivity
+ * reads the URL from this activity's DEFAULT_URL meta-data; without a live
+ * assetlinks.json it falls back to a Custom Tab) and seeds the manifest's
+ * public widgets as pending bindings so they appear in the launcher picker
+ * right after install — the app feels native: PWA as UI + widgets included.
  *
- * Los widgets con auth (ventas/notificaciones) se atan desde la propia app:
- * el botón "Añadir widget" del panel abre pwawidgets://bind dentro del TWA.
+ * Authed widgets (ventas/notificaciones) bind from inside the app: the
+ * panel's "Añadir widget" button opens pwawidgets://bind, which this app's
+ * BindWidgetActivity handles.
  */
-class MainActivity : Activity() {
-
-    private var twa: TwaLauncher? = null
+class MainActivity : LauncherActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val launcher = TwaLauncher(this)
-        twa = launcher
-        launcher.launch(
-            TrustedWebActivityIntentBuilder(Uri.parse(PANEL_URL)).build(),
-        )
         seedPublicWidgets()
     }
 
-    override fun onDestroy() {
-        twa?.destroy()
-        twa = null
-        super.onDestroy()
-    }
-
-    /** Encola como pendings los widgets del manifest que no requieren token. */
+    /** Queue the manifest's public (auth:false) widgets as pending bindings. */
     private fun seedPublicWidgets() {
         CoroutineScope(Dispatchers.IO).launch {
             val manifest = runCatching {
