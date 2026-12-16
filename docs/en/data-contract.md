@@ -28,6 +28,7 @@ All text is rendered as plain text — markup is stripped.
 | `updated_at` | ISO 8601 | Informational |
 | `expires` | ISO 8601 | Hosts avoid refetching before this time |
 | `state` | enum | `"ok"`, `"empty"`, `"error"`, `"unbound"` |
+| `accent` | `#RRGGBB` | Optional theme color for titles, dividers, dots and stat values |
 
 `unbound` tells the host the token is invalid — it will surface re-binding UI.
 Return `401` with the same effect if you prefer plain HTTP semantics.

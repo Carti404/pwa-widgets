@@ -30,6 +30,7 @@ elimina.
 | `updated_at` | ISO 8601 | Informativo |
 | `expires` | ISO 8601 | El host evita refetches antes de esta hora |
 | `state` | enum | `"ok"`, `"empty"`, `"error"`, `"unbound"` |
+| `accent` | `#RRGGBB` | Color de tema opcional para títulos, divisores, puntos y valores `stat` |
 
 `unbound` indica al host que el token no es válido — mostrará UI de
 re-vinculación. Devuelve `401` con el mismo efecto si prefieres semántica HTTP

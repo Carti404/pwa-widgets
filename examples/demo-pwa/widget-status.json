@@ -1,6 +1,7 @@
 {
   "template": "text",
   "title": "Service status",
+  "accent": "#34A853",
   "body": "All lines running normally",
   "footer": "checked 2 min ago",
   "updated_at": "2026-12-16T08:10:00Z",

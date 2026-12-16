@@ -42,6 +42,8 @@ data class WidgetPayload(
     val image: String? = null,
     val alt: String? = null,
     val items: List<WidgetItem> = emptyList(),
+    /** Optional `#RRGGBB`/`#AARRGGBB` accent color used to theme the template. */
+    val accent: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
     val expires: String? = null,
     val state: String = "ok",

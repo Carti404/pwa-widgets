@@ -42,6 +42,32 @@
       "icons": [
         { "src": "./icons/widget-96.png", "sizes": "96x96" }
       ]
+    },
+    {
+      "name": "Steps today",
+      "description": "Daily step count against your goal",
+      "tag": "steps",
+      "template": "stat",
+      "data": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/widget-steps.json",
+      "update": 1800,
+      "auth": false,
+      "click": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/index.html",
+      "icons": [
+        { "src": "./icons/widget-96.png", "sizes": "96x96" }
+      ]
+    },
+    {
+      "name": "Weather",
+      "description": "Current temperature for your city",
+      "tag": "weather",
+      "template": "stat",
+      "data": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/widget-weather.json",
+      "update": 1800,
+      "auth": false,
+      "click": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/index.html",
+      "icons": [
+        { "src": "./icons/widget-96.png", "sizes": "96x96" }
+      ]
     }
   ]
 }

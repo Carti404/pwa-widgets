@@ -62,6 +62,30 @@
     a.secondary { background: #2a3550; }
     ul { padding-left: 1.2rem; line-height: 1.7; }
     .es { color: #9aa5b8; font-size: 0.9em; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+    .mini {
+      background: #0f1420;
+      border: 1px solid #2a3550;
+      border-radius: 12px;
+      padding: 0.8rem;
+      min-height: 90px;
+    }
+    .mini .bar { border-left: 4px solid var(--accent, #4285F4); padding-left: 0.6rem; }
+    .mini .big { font-size: 1.7rem; font-weight: 700; color: var(--accent, #4285F4); }
+    .mini .row { display: flex; gap: 0.5rem; align-items: baseline; margin: 0.2rem 0; }
+    .mini .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #4285F4); flex: none; }
+    .mini .muted { color: #9aa5b8; font-size: 0.75rem; }
+    .mini h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.85rem;
+      color: var(--accent, #4285F4);
+      border-bottom: 1px solid var(--accent, #4285F4);
+      padding-bottom: 0.3rem;
+    }
   </style>
 </head>
 <body>
@@ -82,16 +106,29 @@
     <div class="card">
       <h2>2 · Declared widgets <span class="es">/ widgets declarados</span></h2>
       <ul>
-        <li><code>trains</code> — <code>list</code> template, public data</li>
-        <li><code>status</code> — <code>text</code> template, public data</li>
+        <li><code>trains</code> — <code>list</code> template · accent <span style="color:#1A73E8">■</span> #1A73E8</li>
+        <li><code>status</code> — <code>text</code> template · accent <span style="color:#34A853">■</span> #34A853</li>
+        <li><code>steps</code> — <code>stat</code> template · accent <span style="color:#F29900">■</span> #F29900</li>
+        <li><code>weather</code> — <code>stat</code> template · accent <span style="color:#9334E6">■</span> #9334E6</li>
       </ul>
       <a class="btn secondary" href="./manifest.json">manifest.json</a>
-      <a class="btn secondary" href="./widget-data.json">widget-data.json</a>
-      <a class="btn secondary" href="./widget-status.json">widget-status.json</a>
+      <a class="btn secondary" href="./widget-data.json">trains.json</a>
+      <a class="btn secondary" href="./widget-status.json">status.json</a>
+      <a class="btn secondary" href="./widget-steps.json">steps.json</a>
+      <a class="btn secondary" href="./widget-weather.json">weather.json</a>
     </div>
 
     <div class="card">
-      <h2>3 · Bind flow <span class="es">/ flujo de vinculación</span></h2>
+      <h2>3 · Live data <span class="es">/ datos en vivo</span></h2>
+      <p>
+        What each <code>data</code> endpoint returns right now —
+        <span class="es">lo que devuelve cada endpoint <code>data</code> ahora mismo.</span>
+      </p>
+      <div id="preview" class="grid">Loading…</div>
+    </div>
+
+    <div class="card">
+      <h2>4 · Bind flow <span class="es">/ flujo de vinculación</span></h2>
       <p>
         For <code>auth: true</code> widgets, the PWA hands a scoped token to the
         hub app through a deep link. This demo link carries a fake token:
@@ -133,6 +170,33 @@
     document.getElementById("install").addEventListener("click", () => {
       deferredPrompt?.prompt();
     });
+
+    // Live preview — fetches every widget's data endpoint and renders a
+    // mini version of what the Android hub will paint.
+    (async () => {
+      const box = document.getElementById("preview");
+      try {
+        const manifest = await (await fetch("./manifest.json")).json();
+        const cards = await Promise.all(manifest.widgets.map(async (w) => {
+          const p = await (await fetch(w.data)).json();
+          const accent = p.accent || "#4285F4";
+          let inner = "";
+          if ((p.template || "text") === "list") {
+            inner = `<h3>${p.title || w.name}</h3>` + (p.items || []).slice(0, 4)
+              .map(i => `<div class="row"><span class="dot"></span><span>${i.title}<br><span class="muted">${i.subtitle || ""}</span></span></div>`)
+              .join("");
+          } else if (p.template === "stat") {
+            inner = `<div class="muted">${p.label || ""}</div><div class="big">${p.value || ""} ${p.unit || ""}</div><div class="muted">${p.footer || ""}</div>`;
+          } else {
+            inner = `<div class="bar"><strong>${p.title || w.name}</strong><br>${p.body || ""}<br><span class="muted">${p.footer || ""}</span></div>`;
+          }
+          return `<div class="mini" style="--accent:${accent}">${inner}</div>`;
+        }));
+        box.innerHTML = cards.join("");
+      } catch (e) {
+        box.textContent = "Preview unavailable: " + e.message;
+      }
+    })();
 
     // Demo bind link — a real deployment generates a per-user scoped token
     // server-side. The hub app validates it against the data endpoint.

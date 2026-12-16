@@ -1,0 +1,10 @@
+{
+  "template": "stat",
+  "label": "Ciudad de México",
+  "value": "24",
+  "unit": "°C",
+  "accent": "#9334E6",
+  "footer": "Clear sky · updated now",
+  "updated_at": "2026-12-16T08:10:00Z",
+  "state": "ok"
+}

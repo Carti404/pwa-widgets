@@ -1,10 +1,13 @@
 {
   "template": "list",
   "title": "Next trains",
+  "accent": "#1A73E8",
   "items": [
     { "title": "08:12 → Central", "subtitle": "Platform 4 · on time", "click": "https://demo.example.com/departures/0812" },
     { "title": "08:27 → Central", "subtitle": "Platform 4 · +5 min", "click": "https://demo.example.com/departures/0827" },
-    { "title": "08:41 → Riverside", "subtitle": "Platform 1 · on time", "click": "https://demo.example.com/departures/0841" }
+    { "title": "08:41 → Riverside", "subtitle": "Platform 1 · on time", "click": "https://demo.example.com/departures/0841" },
+    { "title": "08:55 → Airport", "subtitle": "Platform 2 · boarding", "click": "https://demo.example.com/departures/0855" },
+    { "title": "09:10 → Harbor", "subtitle": "Platform 6 · on time", "click": "https://demo.example.com/departures/0910" }
   ],
   "updated_at": "2026-12-16T08:10:00Z",
   "expires": "2026-12-16T08:25:00Z",
