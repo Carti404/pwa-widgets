@@ -5,12 +5,9 @@ import android.os.Bundle
 import android.widget.Toast
 import org.pwawidgets.hub.R
 import org.pwawidgets.hub.data.ManifestRepository
-import org.pwawidgets.hub.data.WidgetBinding
-import org.pwawidgets.hub.data.WidgetStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Captures `pwawidgets://bind?pwa=<origin>&tag=<tag>&data=<url>&token=<token>`
@@ -52,7 +49,7 @@ class BindWidgetActivity : Activity() {
         finish()
     }
 
-    private suspend fun toast(message: String) = withContext(Dispatchers.Main) {
-        Toast.makeText(this@BindWidgetActivity, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }

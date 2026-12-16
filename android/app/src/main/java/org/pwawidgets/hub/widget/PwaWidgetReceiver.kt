@@ -18,7 +18,7 @@ import org.pwawidgets.hub.data.WidgetStore
 /** Maps between GlanceId and the integer appWidgetId used by WidgetStore. */
 object WidgetIds {
     suspend fun appWidgetIds(context: Context): List<Int> =
-        GlanceAppWidgetManager(context).getGlanceIds(PwaWidgetReceiver::class.java)
+        GlanceAppWidgetManager(context).getGlanceIds(PwaWidget::class.java)
             .mapNotNull { (it as? AppWidgetId)?.appWidgetId }
 
     fun fromGlance(id: GlanceId): Int? = (id as? AppWidgetId)?.appWidgetId

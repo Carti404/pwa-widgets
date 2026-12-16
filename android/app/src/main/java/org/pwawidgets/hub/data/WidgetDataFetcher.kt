@@ -39,7 +39,8 @@ class WidgetDataFetcher(
                     res.code == 401 -> Result.Unbound
                     !res.isSuccessful -> Result.Failed("HTTP ${res.code}")
                     else -> {
-                        val payload = json.decodeFromString<WidgetPayload>(res.body.string())
+                        val body = res.body?.string() ?: return@use Result.Failed("empty body")
+                        val payload = json.decodeFromString<WidgetPayload>(body)
                         if (payload.state == "unbound") Result.Unbound else Result.Ok(payload)
                     }
                 }

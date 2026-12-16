@@ -29,7 +29,7 @@ class ManifestRepository(
         runCatching {
             val page = client.newCall(Request.Builder().url(pwaUrl).build()).execute()
             check(page.isSuccessful) { "page fetch failed: HTTP ${page.code}" }
-            val html = page.body.string()
+            val html = page.body?.string() ?: error("empty page body")
 
             val linkTag = manifestLink.find(html)?.value
                 ?: error("no <link rel=\"manifest\"> found")
@@ -39,7 +39,8 @@ class ManifestRepository(
 
             val res = client.newCall(Request.Builder().url(manifestUrl).build()).execute()
             check(res.isSuccessful) { "manifest fetch failed: HTTP ${res.code}" }
-            json.decodeFromString<WebAppManifest>(res.body.string())
+            val body = res.body?.string() ?: error("empty manifest body")
+            json.decodeFromString<WebAppManifest>(body)
         }
     }
 }
