@@ -7,8 +7,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
@@ -82,15 +80,16 @@ private fun TextTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
 
 @GlanceComposable
 private fun ListTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
+    // v0 renders the first rows in a plain Column: LazyColumn/items hits a
+    // Kotlin 2.0 IR inlining bug in glance-appwidget 1.1.x. True collection
+    // support (RemoteViewsService/RemoteViewsFactory) is on the roadmap.
     Column(modifier.fillMaxSize().padding(12.dp)) {
         payload.title?.let { Text(it, style = TextStyle(fontWeight = FontWeight.Bold)) }
-        LazyColumn {
-            items(payload.items) { item ->
-                Column(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                    Text(item.title)
-                    item.subtitle?.let {
-                        Text(it, style = TextStyle(color = ColorProvider(Color.Gray)))
-                    }
+        payload.items.take(5).forEach { item ->
+            Column(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Text(item.title)
+                item.subtitle?.let {
+                    Text(it, style = TextStyle(color = ColorProvider(Color.Gray)))
                 }
             }
         }
