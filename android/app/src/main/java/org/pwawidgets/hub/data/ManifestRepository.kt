@@ -30,12 +30,15 @@ class ManifestRepository(
             val page = client.newCall(Request.Builder().url(pwaUrl).build()).execute()
             check(page.isSuccessful) { "page fetch failed: HTTP ${page.code}" }
             val html = page.body?.string() ?: error("empty page body")
+            // Resolve relative hrefs against the FINAL url after redirects —
+            // resolving against pwaUrl breaks on dir→dir/ redirects (404s).
+            val baseUrl = page.request.url.toString()
 
             val linkTag = manifestLink.find(html)?.value
                 ?: error("no <link rel=\"manifest\"> found")
             val href = hrefAttr.find(linkTag)?.groupValues?.get(1)
                 ?: error("manifest link has no href")
-            val manifestUrl = java.net.URI(pwaUrl).resolve(href).toString()
+            val manifestUrl = java.net.URI(baseUrl).resolve(href).toString()
 
             val res = client.newCall(Request.Builder().url(manifestUrl).build()).execute()
             check(res.isSuccessful) { "manifest fetch failed: HTTP ${res.code}" }

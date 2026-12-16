@@ -31,7 +31,15 @@ class BindWidgetActivity : Activity() {
 
         CoroutineScope(Dispatchers.Main).launch {
             val manifest = ManifestRepository().inspect(pwa).getOrNull()
-            val definition = manifest?.widgets?.firstOrNull { it.tag == tag }
+            var definition = manifest?.widgets?.firstOrNull { it.tag == tag }
+            // Fall back to a synthesized definition from the link's own
+            // params — the origin page may not expose the manifest directly.
+            if (definition == null && !data.isNullOrBlank()) {
+                definition = org.pwawidgets.hub.data.WidgetDefinition(
+                    name = tag, description = tag, tag = tag,
+                    template = "text", data = data, auth = true,
+                )
+            }
             if (definition == null) {
                 fail()
                 return@launch

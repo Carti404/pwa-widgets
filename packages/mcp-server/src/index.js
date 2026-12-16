@@ -117,7 +117,9 @@ server.registerTool(
     if (!match) return text("No <link rel=\"manifest\"> found on the page.");
     const href = match[0].match(/href=["']([^"']+)["']/i)?.[1];
     if (!href) return text("Manifest <link> found but has no href.");
-    const manifestUrl = new URL(href, url).href;
+    // Resolve against the final URL after redirects (page.url), not the
+    // original — dir→dir/ redirects otherwise break relative hrefs.
+    const manifestUrl = new URL(href, page.url).href;
     const { status, json } = await fetchJson(manifestUrl);
     if (!json) return text(`Manifest fetch failed or invalid JSON (HTTP ${status}) at ${manifestUrl}`);
     const widgets = json.widgets ?? [];
