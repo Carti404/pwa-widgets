@@ -54,5 +54,10 @@ dependencies {
     // Networking + JSON
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.6.2")
+    // androidbrowserhelper pulls an alpha androidx.browser that needs
+    // compileSdk 36 / AGP 8.9 — pin the stable line we compile against.
+    implementation("androidx.browser:browser:1.8.0") {
+        version { strictly("1.8.0") }
+    }
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 }
