@@ -33,21 +33,36 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val input = EditText(this).apply { hint = "https://your-pwa.com" }
+        val input = EditText(this).apply {
+            hint = "https://your-pwa.com"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val go = android.widget.Button(this).apply { text = "Load" }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(input)
+            addView(go)
+        }
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 48, 48, 48)
-            addView(input)
+            fitsSystemWindows = true // keep content below the status bar (edge-to-edge)
+            setPadding(48, 32, 48, 48)
+            addView(TextView(this@MainActivity).apply {
+                text = "Paste a PWA URL and press Load:"
+                setPadding(0, 0, 0, 12)
+            })
+            addView(row)
             addView(list)
         }
         setContentView(layout)
 
-        input.setOnEditorActionListener { view, _, _ ->
-            val url = view.text.toString().trim()
+        val submit = {
+            val url = input.text.toString().trim()
             if (url.isNotEmpty()) inspect(list, url)
-            true
         }
+        go.setOnClickListener { submit() }
+        input.setOnEditorActionListener { _, _, _ -> submit(); true }
     }
 
     private fun inspect(list: LinearLayout, url: String) {
