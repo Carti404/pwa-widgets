@@ -110,12 +110,10 @@ class MainActivity : AppCompatActivity() {
             data = runCatching { URI(pageUrl).resolve(widget.data).toString() }
                 .getOrDefault(widget.data),
         )
-        // If the user already ran the bind handshake for this widget, its token
-        // is waiting in PendingBindings.
-        val pending = PendingBindings.claim(this, widget.tag)
-        val token = pending?.second
-
-        val binding = WidgetBinding(origin, startUrl, resolved, token)
+        // If the user already ran the bind handshake for this widget, its
+        // token-bearing binding is waiting in PendingBindings.
+        val binding = PendingBindings.claim(this, widget.tag)
+            ?: WidgetBinding(origin, startUrl, resolved, null)
         val instances = store.all().toSortedMap()
 
         if (instances.isEmpty()) {

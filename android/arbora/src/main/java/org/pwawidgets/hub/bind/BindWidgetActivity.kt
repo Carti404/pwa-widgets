@@ -59,11 +59,12 @@ class BindWidgetActivity : Activity() {
                     java.net.URI(pwa).resolve(definition.data).toString()
                 }.getOrDefault(definition.data),
             )
-            WidgetStore(this@BindWidgetActivity).setPendingPlacement(
-                WidgetBinding(pwaOrigin = pwa, startUrl = null, definition = resolved, token = token),
+            val binding = WidgetBinding(
+                pwaOrigin = pwa, startUrl = null, definition = resolved, token = token,
             )
-            PendingBindings.save(this@BindWidgetActivity, pwa, tag, token, data)
-            val pinned = requestPin()
+            WidgetStore(this@BindWidgetActivity).setPendingPlacement(binding)
+            PendingBindings.save(this@BindWidgetActivity, binding)
+            val pinned = requestPin(tag)
             toast(
                 getString(if (pinned) R.string.bind_pin_prompt else R.string.bind_success),
             )
@@ -72,10 +73,16 @@ class BindWidgetActivity : Activity() {
     }
 
     /** Ask the launcher to place the widget now (API 26+; our minSdk). */
-    private fun requestPin(): Boolean {
+    private fun requestPin(tag: String): Boolean {
         val manager = AppWidgetManager.getInstance(this)
         if (!manager.isRequestPinAppWidgetSupported) return false
-        val provider = ComponentName(this, PwaWidgetReceiver::class.java)
+        val receiver = when (tag) {
+            "sales" -> org.pwawidgets.hub.widget.SalesWidgetReceiver::class.java
+            "notifications" -> org.pwawidgets.hub.widget.NotificationsWidgetReceiver::class.java
+            "catalog" -> org.pwawidgets.hub.widget.CatalogWidgetReceiver::class.java
+            else -> PwaWidgetReceiver::class.java
+        }
+        val provider = ComponentName(this, receiver)
         return manager.requestPinAppWidget(provider, null, null)
     }
 

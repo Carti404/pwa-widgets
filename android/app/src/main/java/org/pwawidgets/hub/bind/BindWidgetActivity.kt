@@ -59,10 +59,11 @@ class BindWidgetActivity : Activity() {
                     java.net.URI(pwa).resolve(definition.data).toString()
                 }.getOrDefault(definition.data),
             )
-            WidgetStore(this@BindWidgetActivity).setPendingPlacement(
-                WidgetBinding(pwaOrigin = pwa, startUrl = null, definition = resolved, token = token),
+            val binding = WidgetBinding(
+                pwaOrigin = pwa, startUrl = null, definition = resolved, token = token,
             )
-            PendingBindings.save(this@BindWidgetActivity, pwa, tag, token, data)
+            WidgetStore(this@BindWidgetActivity).setPendingPlacement(binding)
+            PendingBindings.save(this@BindWidgetActivity, binding)
             val pinned = requestPin()
             toast(
                 getString(if (pinned) R.string.bind_pin_prompt else R.string.bind_success),

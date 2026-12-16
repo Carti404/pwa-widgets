@@ -86,6 +86,7 @@ data class WidgetItem(
 )
 
 /** A widget bound to this device: manifest definition + optional token. */
+@Serializable
 data class WidgetBinding(
     val pwaOrigin: String,
     val startUrl: String?,

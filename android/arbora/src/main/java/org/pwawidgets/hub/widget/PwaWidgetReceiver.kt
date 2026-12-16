@@ -22,8 +22,15 @@ object WidgetIds {
     fun fromGlance(id: GlanceId): Int? = (id as? AppWidgetId)?.appWidgetId
 }
 
-class PwaWidgetReceiver : GlanceAppWidgetReceiver() {
+open class PwaWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = PwaWidget()
+
+    /**
+     * Widget tag this provider claims — subclasses pin one tag each so the
+     * launcher picker can offer several named widgets (Chrome-style).
+     * `null` claims whatever pending binding exists.
+     */
+    open fun pendingTag(): String? = null
 
     override fun onUpdate(
         context: Context,
@@ -38,7 +45,7 @@ class PwaWidgetReceiver : GlanceAppWidgetReceiver() {
         var claimed = false
         for (id in appWidgetIds) {
             if (store.get(id) == null) {
-                store.claimPendingPlacement()?.let { binding ->
+                store.claimPendingFor(pendingTag())?.let { binding ->
                     store.put(id, binding)
                     claimed = true
                 }

@@ -41,9 +41,43 @@
             </intent-filter>
         </activity>
 
-        <!-- Generic widget slot. Additional slots are declared as
-             activity-alias entries enabled on demand via
-             PackageManager.setComponentEnabledSetting. -->
+        <!-- One provider per manifest widget: the launcher picker lists them
+             by name (Chrome-style) and each claims only bindings whose tag
+             matches (PwaWidgetReceiver.pendingTag). -->
+        <receiver
+            android:name=".widget.SalesWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_sales_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pwa_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.NotificationsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_notifications_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pwa_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.CatalogWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_catalog_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pwa_widget_info" />
+        </receiver>
+        <!-- Generic slot: claims any pending binding regardless of tag. -->
         <receiver
             android:name=".widget.PwaWidgetReceiver"
             android:exported="true"
