@@ -114,6 +114,7 @@ class MainActivity : AppCompatActivity() {
         // the pending placement inside provideGlance — no need to re-place it.
         CoroutineScope(Dispatchers.Main).launch {
             org.pwawidgets.hub.widget.PwaWidget().updateAll(this@MainActivity)
+            org.pwawidgets.hub.widget.WidgetRefreshScheduler.enqueueOnce(this@MainActivity)
         }
         Toast.makeText(
             this,

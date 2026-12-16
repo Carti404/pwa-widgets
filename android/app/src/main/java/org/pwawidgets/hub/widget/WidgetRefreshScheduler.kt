@@ -3,8 +3,10 @@ package org.pwawidgets.hub.widget
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -21,8 +23,16 @@ import org.pwawidgets.hub.data.WidgetStore
 object WidgetRefreshScheduler {
     private const val WORK_NAME = "pwa-widget-refresh"
 
+    // Only run when the device actually has connectivity — otherwise the
+    // worker can fire during doze/network transitions and every fetch fails
+    // with UnknownHost.
+    private val network = Constraints.Builder()
+        .setRequiredNetworkType(NetworkType.CONNECTED)
+        .build()
+
     fun enqueue(context: Context) {
         val request = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(network)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME,
@@ -34,7 +44,11 @@ object WidgetRefreshScheduler {
     /** One-shot refresh, e.g. right after a binding is claimed. */
     fun enqueueOnce(context: Context) {
         WorkManager.getInstance(context)
-            .enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
+            .enqueue(
+                OneTimeWorkRequestBuilder<WidgetRefreshWorker>()
+                    .setConstraints(network)
+                    .build(),
+            )
     }
 }
 
@@ -46,6 +60,7 @@ class WidgetRefreshWorker(
     override suspend fun doWork(): Result {
         val store = WidgetStore(applicationContext)
         val fetcher = WidgetDataFetcher()
+        var failed = 0
 
         for ((appWidgetId, binding) in store.all()) {
             when (val result = fetcher.fetch(binding)) {
@@ -53,7 +68,8 @@ class WidgetRefreshWorker(
                     PayloadCache.put(applicationContext, appWidgetId, result.payload)
                 WidgetDataFetcher.Result.Unbound ->
                     PayloadCache.markUnbound(applicationContext, appWidgetId)
-                is WidgetDataFetcher.Result.Failed ->
+                is WidgetDataFetcher.Result.Failed -> {
+                    failed++
                     // Surface the real reason inside the widget — remote
                     // debugging without logcat access.
                     if (PayloadCache.get(applicationContext, appWidgetId) == null) {
@@ -70,6 +86,8 @@ class WidgetRefreshWorker(
         }
 
         PwaWidget().updateAll(applicationContext)
-        return Result.success()
+        // Any fetch failure → backoff retry; the network may just have been
+        // transitioning (doze, wifi<->cell handover).
+        return if (failed > 0) Result.retry() else Result.success()
     }
 }
