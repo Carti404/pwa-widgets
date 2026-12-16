@@ -43,11 +43,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pwa-widgets-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/arbora/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       # Every main build refreshes the `latest` prerelease so
-      # releases/download/latest/app-debug.apk is a stable public URL.
+      # releases/download/latest/*.apk are stable public URLs.
       - name: Publish latest APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -55,4 +57,6 @@ jobs:
           tag_name: latest
           name: "latest build"
           prerelease: true
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/arbora/build/outputs/apk/debug/arbora-debug.apk
