@@ -43,10 +43,22 @@ import org.pwawidgets.hub.data.WidgetStore
 
 /** Day/night palette for the widget card and text. */
 private object WidgetTheme {
-    val card = ColorProvider(day = Color(0xFFF7F9FC), night = Color(0xFF1C2230))
-    val primary = ColorProvider(day = Color(0xFF1A1C22), night = Color(0xFFEDEFF5))
-    val secondary = ColorProvider(day = Color(0xFF626B7E), night = Color(0xFF9AA5B8))
-    val accentFallback = ColorProvider(day = Color(0xFF1A73E8), night = Color(0xFF8AB4F8))
+    val card = ColorProvider(
+        day = ColorProvider(Color(0xFFF7F9FC)),
+        night = ColorProvider(Color(0xFF1C2230)),
+    )
+    val primary = ColorProvider(
+        day = ColorProvider(Color(0xFF1A1C22)),
+        night = ColorProvider(Color(0xFFEDEFF5)),
+    )
+    val secondary = ColorProvider(
+        day = ColorProvider(Color(0xFF626B7E)),
+        night = ColorProvider(Color(0xFF9AA5B8)),
+    )
+    val accentFallback = ColorProvider(
+        day = ColorProvider(Color(0xFF1A73E8)),
+        night = ColorProvider(Color(0xFF8AB4F8)),
+    )
 }
 
 /** `payload.accent` (`#RRGGBB`/`#AARRGGBB`) → ColorProvider, with a sane fallback. */
