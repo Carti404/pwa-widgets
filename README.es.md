@@ -13,6 +13,9 @@ para Android, alineada con el miembro `widgets` del manifest.
 **Demo PWA en vivo**: https://carti404.github.io/pwa-widgets/examples/demo-pwa/
 — declara dos widgets (`trains`, `status`) que puedes inspeccionar ahora mismo.
 
+**Instala la app hub**: https://github.com/Carti404/pwa-widgets/releases/download/latest/app-debug.apk
+— siempre la build CI más reciente (firmada debug, solo sideload).
+
 ## Cómo funciona
 
 ```json

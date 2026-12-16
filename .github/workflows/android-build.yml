@@ -43,3 +43,14 @@ jobs:
           name: pwa-widgets-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # Every main build refreshes the `latest` prerelease so
+      # releases/download/latest/app-debug.apk is a stable public URL.
+      - name: Publish latest APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "latest build"
+          prerelease: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk

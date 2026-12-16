@@ -12,6 +12,9 @@ for Android, aligned with the `widgets` manifest member.
 **Live demo PWA**: https://carti404.github.io/pwa-widgets/examples/demo-pwa/
 — declares two widgets (`trains`, `status`) you can inspect right now.
 
+**Install the hub app**: https://github.com/Carti404/pwa-widgets/releases/download/latest/app-debug.apk
+— always the newest CI build (debug-signed, sideload only).
+
 ## How it works
 
 ```json
