@@ -8,8 +8,6 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,8 +45,7 @@ class PwaWidgetReceiver : GlanceAppWidgetReceiver() {
             }
         }
         if (claimed) {
-            WorkManager.getInstance(context)
-                .enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
+            WidgetRefreshScheduler.enqueueOnce(context)
             CoroutineScope(Dispatchers.Main).launch {
                 PwaWidget().updateAll(context)
             }

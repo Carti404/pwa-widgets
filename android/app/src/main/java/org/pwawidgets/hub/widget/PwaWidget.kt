@@ -3,14 +3,21 @@ package org.pwawidgets.hub.widget
 import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.action.ActionCallback
+import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -24,6 +31,7 @@ import androidx.glance.layout.height
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
+import org.pwawidgets.hub.data.WidgetDataFetcher
 import org.pwawidgets.hub.data.WidgetPayload
 import org.pwawidgets.hub.data.WidgetStore
 
@@ -54,18 +62,38 @@ class PwaWidget : GlanceAppWidget() {
         }.fold({ it }, { null to null })
 
         provideContent {
-            if (error.first == null && error.second == null) {
-                Unavailable("No PWA bound")
-                return@provideContent
-            }
-            val (binding, payload) = error
-            when {
-                binding == null -> Unavailable("No PWA bound")
-                payload?.state == "unbound" -> Unavailable("Tap to reconnect", binding.startUrl)
-                payload?.state == "error" -> PayloadView(payload, null) // shows the failure reason
-                payload == null -> Unavailable("Widget unavailable")
-                payload.state == "empty" -> Unavailable("Nothing to show")
-                else -> PayloadView(payload, binding.definition.click ?: binding.startUrl)
+            Column(GlanceModifier.fillMaxSize()) {
+                Row(
+                    GlanceModifier.fillMaxWidth().padding(top = 2.dp, end = 4.dp),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Image(
+                        provider = ImageProvider(android.R.drawable.ic_menu_rotate),
+                        contentDescription = "Refresh",
+                        modifier = GlanceModifier.size(16.dp)
+                            .clickable(actionRunCallback<RefreshAction>()),
+                    )
+                }
+                Box(GlanceModifier.defaultWeight().fillMaxWidth()) {
+                    if (error.first == null && error.second == null) {
+                        Unavailable("No PWA bound")
+                    } else {
+                        val (binding, payload) = error
+                        when {
+                            binding == null -> Unavailable("No PWA bound")
+                            payload?.state == "unbound" ->
+                                Unavailable("Tap to reconnect", binding.startUrl)
+                            // shows the failure reason
+                            payload?.state == "error" -> PayloadView(payload, null)
+                            payload == null -> Unavailable("Widget unavailable")
+                            payload.state == "empty" -> Unavailable("Nothing to show")
+                            else -> PayloadView(
+                                payload,
+                                binding.definition.click ?: binding.startUrl,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -137,5 +165,33 @@ private fun Unavailable(message: String, clickUrl: String? = null) {
     } ?: GlanceModifier
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(message)
+    }
+}
+
+/**
+ * Tap-to-refresh. Runs the fetch in the app process while it is
+ * foreground-active — also our litmus test for OEM background-network
+ * restrictions (MIUI et al. blocking sockets for backgrounded apps).
+ */
+class RefreshAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
+        val appWidgetId = WidgetIds.fromGlance(glanceId) ?: return
+        val binding = WidgetStore(context).get(appWidgetId) ?: return
+        when (val result = WidgetDataFetcher().fetch(binding)) {
+            is WidgetDataFetcher.Result.Ok ->
+                PayloadCache.put(context, appWidgetId, result.payload)
+            WidgetDataFetcher.Result.Unbound ->
+                PayloadCache.markUnbound(context, appWidgetId)
+            is WidgetDataFetcher.Result.Failed ->
+                PayloadCache.put(
+                    context, appWidgetId,
+                    errorPayload(result.reason, binding.definition.data),
+                )
+        }
+        PwaWidget().update(context, glanceId)
     }
 }

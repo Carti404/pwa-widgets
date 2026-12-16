@@ -71,15 +71,13 @@ class WidgetRefreshWorker(
                 is WidgetDataFetcher.Result.Failed -> {
                     failed++
                     // Surface the real reason inside the widget — remote
-                    // debugging without logcat access.
-                    if (PayloadCache.get(applicationContext, appWidgetId) == null) {
+                    // debugging without logcat access. Good payloads are
+                    // kept, but a stale error must be replaced by the fresh one.
+                    val existing = PayloadCache.get(applicationContext, appWidgetId)
+                    if (existing == null || existing.state == "error") {
                         PayloadCache.put(
                             applicationContext, appWidgetId,
-                            org.pwawidgets.hub.data.WidgetPayload(
-                                state = "error",
-                                title = "Fetch failed",
-                                body = "${result.reason} — ${binding.definition.data}",
-                            ),
+                            errorPayload(result.reason, binding.definition.data),
                         )
                     }
                 }
@@ -92,3 +90,10 @@ class WidgetRefreshWorker(
         return if (failed > 0) Result.retry() else Result.success()
     }
 }
+
+internal fun errorPayload(reason: String, url: String) = org.pwawidgets.hub.data.WidgetPayload(
+    state = "error",
+    title = "Fetch failed",
+    body = "${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+        .format(java.util.Date())} — $reason — $url",
+)
