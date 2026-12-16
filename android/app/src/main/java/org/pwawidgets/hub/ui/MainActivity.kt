@@ -109,18 +109,56 @@ class MainActivity : AppCompatActivity() {
         val pending = PendingBindings.claim(this, widget.tag)
         val token = pending?.second
 
-        store.setPendingPlacement(WidgetBinding(origin, startUrl, widget, token))
-        // Re-render immediately: any already-placed unbound instance claims
-        // the pending placement inside provideGlance — no need to re-place it.
+        val binding = WidgetBinding(origin, startUrl, widget, token)
+        val instances = store.all().toSortedMap()
+
+        if (instances.isEmpty()) {
+            store.setPendingPlacement(binding)
+            refreshWidgets()
+            Toast.makeText(
+                this,
+                "“${widget.name}” selected — add the PWA widget from your launcher",
+                Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
+
+        // Easy demo flow: offer to swap an already-placed instance instead of
+        // forcing a remove-and-place cycle for every experiment.
+        val ids = instances.keys.toList()
+        val options = listOf("New widget (place from launcher)") +
+            ids.map { "Swap widget #${it} (now: ${instances[it]?.definition?.name})" }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Assign “${widget.name}” to…")
+            .setItems(options.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    store.setPendingPlacement(binding)
+                    refreshWidgets()
+                    Toast.makeText(
+                        this,
+                        "Add the PWA widget from your launcher",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                } else {
+                    store.put(ids[which - 1], binding)
+                    refreshWidgets()
+                    Toast.makeText(
+                        this,
+                        "Widget #${ids[which - 1]} → “${widget.name}”",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+            .show()
+    }
+
+    private fun refreshWidgets() {
+        // Re-render immediately: a placed unbound instance also claims the
+        // pending placement inside provideGlance — no need to re-place it.
         CoroutineScope(Dispatchers.Main).launch {
             org.pwawidgets.hub.widget.PwaWidget().updateAll(this@MainActivity)
             org.pwawidgets.hub.widget.WidgetRefreshScheduler.enqueueOnce(this@MainActivity)
         }
-        Toast.makeText(
-            this,
-            "“${widget.name}” selected — add the PWA widget from your launcher",
-            Toast.LENGTH_LONG,
-        ).show()
     }
 
     private fun pageOrigin(url: String): String {
