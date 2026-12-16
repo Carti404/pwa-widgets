@@ -4,7 +4,12 @@
   "value": "8,432",
   "unit": "steps",
   "accent": "#F29900",
+  "trend": { "direction": "up", "text": "+6%" },
+  "progress": 0.84,
   "footer": "Goal 10,000 · 84%",
+  "actions": [
+    { "label": "History", "url": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/index.html" }
+  ],
   "updated_at": "2026-12-16T08:10:00Z",
   "state": "ok"
 }

@@ -6,8 +6,11 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.ColorFilter
+import androidx.glance.Button
+import androidx.glance.ButtonDefaults
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
@@ -17,6 +20,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
@@ -41,8 +45,9 @@ import org.pwawidgets.hub.R
 import org.pwawidgets.hub.data.WidgetDataFetcher
 import org.pwawidgets.hub.data.WidgetPayload
 import org.pwawidgets.hub.data.WidgetStore
+import org.pwawidgets.hub.data.WidgetTrend
 
-/** Day/night palette via values-night resources — the widget card and text. */
+/** Default day/night palette via values-night resources. */
 private object WidgetTheme {
     val card = ColorProvider(R.color.widget_card)
     val primary = ColorProvider(R.color.widget_text_primary)
@@ -50,12 +55,29 @@ private object WidgetTheme {
     val accentFallback = ColorProvider(R.color.widget_accent_fallback)
 }
 
-/** `payload.accent` (`#RRGGBB`/`#AARRGGBB`) → ColorProvider, with a sane fallback. */
-private fun accentOf(payload: WidgetPayload): ColorProvider =
-    payload.accent
-        ?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
-        ?.let { ColorProvider(it) }
+/** Per-widget palette resolved from payload theme fields. */
+private data class Theme(
+    val card: ColorProvider,
+    val primary: ColorProvider,
+    val secondary: ColorProvider,
+    val accent: ColorProvider,
+)
+
+private fun colorOf(hex: String?): Color? =
+    hex?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+
+private fun themeOf(payload: WidgetPayload?): Theme {
+    val accent = colorOf(payload?.accent)?.let(::ColorProvider)
         ?: WidgetTheme.accentFallback
+    val card = colorOf(payload?.background)?.let(::ColorProvider)
+        ?: WidgetTheme.card
+    val customText = colorOf(payload?.textColor)
+    val primary = customText?.let(::ColorProvider) ?: WidgetTheme.primary
+    val secondary = customText
+        ?.let { ColorProvider(it.copy(alpha = 0.65f)) }
+        ?: WidgetTheme.secondary
+    return Theme(card, primary, secondary, accent)
+}
 
 /**
  * Renders a bound widget's last-known payload with Glance → RemoteViews.
@@ -83,11 +105,13 @@ class PwaWidget : GlanceAppWidget() {
             binding to payload
         }.fold({ it }, { null to null })
 
+        val theme = themeOf(error.second)
+
         provideContent {
             Column(
                 GlanceModifier.fillMaxSize()
                     .cornerRadius(16.dp)
-                    .background(WidgetTheme.card),
+                    .background(theme.card),
             ) {
                 Row(
                     GlanceModifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp),
@@ -96,30 +120,35 @@ class PwaWidget : GlanceAppWidget() {
                     Image(
                         provider = ImageProvider(android.R.drawable.ic_menu_rotate),
                         contentDescription = "Refresh",
-                        colorFilter = ColorFilter.tint(WidgetTheme.secondary),
+                        colorFilter = ColorFilter.tint(theme.secondary),
                         modifier = GlanceModifier.size(14.dp)
                             .clickable(actionRunCallback<RefreshAction>()),
                     )
                 }
                 Box(GlanceModifier.defaultWeight().fillMaxWidth()) {
                     if (error.first == null && error.second == null) {
-                        Unavailable("No PWA bound")
+                        Unavailable("No PWA bound", theme)
                     } else {
                         val (binding, payload) = error
                         when {
-                            binding == null -> Unavailable("No PWA bound")
+                            binding == null -> Unavailable("No PWA bound", theme)
                             payload?.state == "unbound" ->
-                                Unavailable("Tap to reconnect", binding.startUrl)
+                                Unavailable("Tap to reconnect", theme, binding.startUrl)
                             // shows the failure reason
-                            payload?.state == "error" -> PayloadView(payload, null)
-                            payload == null -> Unavailable("Widget unavailable")
-                            payload.state == "empty" -> Unavailable("Nothing to show")
+                            payload?.state == "error" ->
+                                PayloadView(context, payload, theme, null)
+                            payload == null -> Unavailable("Widget unavailable", theme)
+                            payload.state == "empty" ->
+                                Unavailable("Nothing to show", theme)
                             else -> PayloadView(
-                                payload,
+                                context, payload, theme,
                                 binding.definition.click ?: binding.startUrl,
                             )
                         }
                     }
+                }
+                error.second?.actions?.takeIf { it.isNotEmpty() }?.let {
+                    ActionsRow(it, theme)
                 }
             }
         }
@@ -127,23 +156,28 @@ class PwaWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun PayloadView(payload: WidgetPayload, clickUrl: String?) {
+private fun PayloadView(
+    context: Context,
+    payload: WidgetPayload,
+    theme: Theme,
+    clickUrl: String?,
+) {
     val modifier = clickUrl?.let {
         GlanceModifier.clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))))
     } ?: GlanceModifier
-    val accent = accentOf(payload)
 
     when (payload.template ?: "text") {
-        "list" -> ListTemplate(payload, accent, modifier)
-        "stat" -> StatTemplate(payload, accent, modifier)
-        "text", "image" -> TextTemplate(payload, accent, modifier) // image falls back to alt text in v0
-        else -> Unavailable("Unsupported template")
+        "list" -> ListTemplate(context, payload, theme, modifier)
+        "stat" -> StatTemplate(payload, theme, modifier)
+        "image" -> ImageTemplate(context, payload, theme, modifier)
+        "text" -> TextTemplate(payload, theme, modifier)
+        else -> Unavailable("Unsupported template", theme)
     }
 }
 
 /** Status card: colored accent bar at the left edge + stacked text. */
 @Composable
-private fun TextTemplate(payload: WidgetPayload, accent: ColorProvider, modifier: GlanceModifier) {
+private fun TextTemplate(payload: WidgetPayload, theme: Theme, modifier: GlanceModifier) {
     Row(
         modifier.fillMaxSize().padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -151,27 +185,33 @@ private fun TextTemplate(payload: WidgetPayload, accent: ColorProvider, modifier
         Spacer(
             GlanceModifier.width(4.dp).fillMaxHeight()
                 .cornerRadius(2.dp)
-                .background(accent),
+                .background(theme.accent),
         )
         Column(GlanceModifier.padding(start = 10.dp).defaultWeight()) {
             payload.title?.let {
-                Text(it, style = TextStyle(color = WidgetTheme.primary, fontWeight = FontWeight.Bold))
+                Text(it, style = TextStyle(color = theme.primary, fontWeight = FontWeight.Bold))
             }
             payload.body?.let {
                 Spacer(GlanceModifier.height(2.dp))
-                Text(it, style = TextStyle(color = WidgetTheme.primary))
+                Text(it, style = TextStyle(color = theme.primary))
             }
+            ProgressBar(payload, theme)
             payload.footer?.let {
                 Spacer(GlanceModifier.height(4.dp))
-                Text(it, style = TextStyle(color = WidgetTheme.secondary, fontSize = 12.sp))
+                Text(it, style = TextStyle(color = theme.secondary, fontSize = 12.sp))
             }
         }
     }
 }
 
-/** Transit board: accent title + divider, each row led by a status dot. */
+/** Transit board: accent title + divider, icon/dot + right value per row. */
 @Composable
-private fun ListTemplate(payload: WidgetPayload, accent: ColorProvider, modifier: GlanceModifier) {
+private fun ListTemplate(
+    context: Context,
+    payload: WidgetPayload,
+    theme: Theme,
+    modifier: GlanceModifier,
+) {
     // v0 renders the first rows in a plain Column: LazyColumn/items hits a
     // Kotlin 2.0 IR inlining bug in glance-appwidget 1.1.x. True collection
     // support (RemoteViewsService/RemoteViewsFactory) is on the roadmap.
@@ -180,73 +220,194 @@ private fun ListTemplate(payload: WidgetPayload, accent: ColorProvider, modifier
             Text(
                 it,
                 style = TextStyle(
-                    color = accent,
+                    color = theme.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                 ),
             )
             Spacer(GlanceModifier.height(6.dp))
-            Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(accent))
+            Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(theme.accent))
             Spacer(GlanceModifier.height(6.dp))
         }
         payload.items.take(5).forEach { item ->
+            val itemModifier = item.click?.let {
+                GlanceModifier.fillMaxWidth()
+                    .clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))))
+            } ?: GlanceModifier.fillMaxWidth()
+
             Row(
-                GlanceModifier.fillMaxWidth().padding(vertical = 3.dp),
+                itemModifier.padding(vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(
-                    GlanceModifier.size(8.dp)
-                        .cornerRadius(4.dp)
-                        .background(accent),
-                )
+                val icon = item.icon?.let { BitmapCache.get(context, it) }
+                if (icon != null) {
+                    Image(
+                        provider = ImageProvider(icon),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = GlanceModifier.size(24.dp).cornerRadius(6.dp),
+                    )
+                } else {
+                    Spacer(
+                        GlanceModifier.size(8.dp)
+                            .cornerRadius(4.dp)
+                            .background(theme.accent),
+                    )
+                }
                 Column(GlanceModifier.padding(start = 8.dp).defaultWeight()) {
-                    Text(item.title, style = TextStyle(color = WidgetTheme.primary))
+                    Text(item.title, style = TextStyle(color = theme.primary))
                     item.subtitle?.let {
                         Text(
                             it,
-                            style = TextStyle(color = WidgetTheme.secondary, fontSize = 12.sp),
+                            style = TextStyle(color = theme.secondary, fontSize = 12.sp),
                         )
                     }
+                }
+                item.value?.let {
+                    Text(
+                        it,
+                        style = TextStyle(color = theme.accent, fontSize = 12.sp),
+                    )
                 }
             }
         }
     }
 }
 
-/** Big number: label on top, huge accent-colored value, footer below. */
+/** Big number: label, huge accent value with trend arrow, optional bar. */
 @Composable
-private fun StatTemplate(payload: WidgetPayload, accent: ColorProvider, modifier: GlanceModifier) {
+private fun StatTemplate(payload: WidgetPayload, theme: Theme, modifier: GlanceModifier) {
     Column(
         modifier.fillMaxSize().padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         payload.label?.let {
-            Text(it, style = TextStyle(color = WidgetTheme.secondary, fontSize = 12.sp))
+            Text(it, style = TextStyle(color = theme.secondary, fontSize = 12.sp))
         }
         Spacer(GlanceModifier.height(4.dp))
-        Text(
-            (payload.value.orEmpty()) + (payload.unit?.let { " $it" } ?: ""),
-            style = TextStyle(
-                color = accent,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp,
-            ),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                (payload.value.orEmpty()) + (payload.unit?.let { " $it" } ?: ""),
+                style = TextStyle(
+                    color = theme.accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp,
+                ),
+            )
+            payload.trend?.let { trend ->
+                val arrow = when (trend.direction) {
+                    "up" -> "▲"
+                    "down" -> "▼"
+                    "flat" -> "→"
+                    else -> null
+                }
+                val label = listOfNotNull(arrow, trend.text).joinToString(" ")
+                if (label.isNotEmpty()) {
+                    Text(
+                        "  $label",
+                        style = TextStyle(color = theme.secondary, fontSize = 13.sp),
+                    )
+                }
+            }
+        }
+        ProgressBar(payload, theme)
         payload.footer?.let {
             Spacer(GlanceModifier.height(4.dp))
-            Text(it, style = TextStyle(color = WidgetTheme.secondary, fontSize = 12.sp))
+            Text(it, style = TextStyle(color = theme.secondary, fontSize = 12.sp))
+        }
+    }
+}
+
+/** Hero image fetched by the host; title/alt rendered as caption below. */
+@Composable
+private fun ImageTemplate(
+    context: Context,
+    payload: WidgetPayload,
+    theme: Theme,
+    modifier: GlanceModifier,
+) {
+    val bitmap = payload.image?.let { BitmapCache.get(context, it) }
+    Column(modifier.fillMaxSize().padding(12.dp)) {
+        if (bitmap != null) {
+            Image(
+                provider = ImageProvider(bitmap),
+                contentDescription = payload.alt,
+                contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.fillMaxWidth()
+                    .defaultWeight()
+                    .cornerRadius(10.dp),
+            )
+        } else {
+            Box(GlanceModifier.defaultWeight().fillMaxWidth(),
+                contentAlignment = Alignment.Center) {
+                Text(
+                    payload.alt ?: payload.title ?: "",
+                    style = TextStyle(color = theme.secondary),
+                )
+            }
+        }
+        payload.title?.let {
+            Spacer(GlanceModifier.height(6.dp))
+            Text(
+                it,
+                style = TextStyle(
+                    color = theme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                ),
+            )
+        }
+    }
+}
+
+/** Native progress bar under the main content (`progress` 0–1). */
+@Composable
+private fun ProgressBar(payload: WidgetPayload, theme: Theme) {
+    val progress = payload.progress?.coerceIn(0f, 1f) ?: return
+    LinearProgressIndicator(
+        progress,
+        GlanceModifier.fillMaxWidth().padding(top = 8.dp).height(6.dp),
+        theme.accent,
+        theme.secondary,
+    )
+}
+
+/** Up to two native buttons pinned to the bottom of the card. */
+@Composable
+private fun ActionsRow(actions: List<org.pwawidgets.hub.data.WidgetAction>, theme: Theme) {
+    Row(
+        GlanceModifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        actions.take(2).forEach { action ->
+            val onClick = when {
+                action.action == "refresh" -> actionRunCallback<RefreshAction>()
+                action.url != null -> actionStartActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(action.url)),
+                )
+                else -> actionRunCallback<RefreshAction>()
+            }
+            Button(
+                action.label,
+                onClick = onClick,
+                modifier = GlanceModifier.padding(start = 6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    backgroundColor = theme.accent,
+                    contentColor = ColorProvider(Color.White),
+                ),
+            )
         }
     }
 }
 
 @Composable
-private fun Unavailable(message: String, clickUrl: String? = null) {
+private fun Unavailable(message: String, theme: Theme, clickUrl: String? = null) {
     val modifier = clickUrl?.let {
         GlanceModifier.clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))))
     } ?: GlanceModifier
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(message, style = TextStyle(color = WidgetTheme.secondary))
+        Text(message, style = TextStyle(color = theme.secondary))
     }
 }
 
@@ -263,9 +424,12 @@ class RefreshAction : ActionCallback {
     ) {
         val appWidgetId = WidgetIds.fromGlance(glanceId) ?: return
         val binding = WidgetStore(context).get(appWidgetId) ?: return
-        when (val result = WidgetDataFetcher().fetch(binding)) {
-            is WidgetDataFetcher.Result.Ok ->
+        val fetcher = WidgetDataFetcher()
+        when (val result = fetcher.fetch(binding)) {
+            is WidgetDataFetcher.Result.Ok -> {
                 PayloadCache.put(context, appWidgetId, result.payload)
+                BitmapCache.sync(context, fetcher, binding, result.payload)
+            }
             WidgetDataFetcher.Result.Unbound ->
                 PayloadCache.markUnbound(context, appWidgetId)
             is WidgetDataFetcher.Result.Failed ->

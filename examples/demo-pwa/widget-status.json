@@ -3,7 +3,11 @@
   "title": "Service status",
   "accent": "#34A853",
   "body": "All lines running normally",
+  "progress": 1.0,
   "footer": "checked 2 min ago",
+  "actions": [
+    { "label": "Status page", "url": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/index.html" }
+  ],
   "updated_at": "2026-12-16T08:10:00Z",
   "state": "ok"
 }

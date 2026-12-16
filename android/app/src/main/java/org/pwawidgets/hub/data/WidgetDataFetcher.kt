@@ -47,4 +47,16 @@ class WidgetDataFetcher(
             }
         }.getOrElse { Result.Failed(it.message ?: "unknown error") }
     }
+
+    /** Binary fetch for payload-referenced bitmaps (`image`, item icons). */
+    suspend fun fetchBytes(url: String, token: String?): ByteArray? = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder().url(url).apply {
+                token?.let { header("Authorization", "Bearer $it") }
+            }.build()
+            client.newCall(request).execute().use { res ->
+                if (!res.isSuccessful) null else res.body?.bytes()
+            }
+        }.getOrNull()
+    }
 }

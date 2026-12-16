@@ -3,7 +3,10 @@
   "label": "Ciudad de México",
   "value": "24",
   "unit": "°C",
-  "accent": "#9334E6",
+  "accent": "#4FC3F7",
+  "background": "#103B66",
+  "text_color": "#FFFFFF",
+  "trend": { "direction": "flat", "text": "stable" },
   "footer": "Clear sky · updated now",
   "updated_at": "2026-12-16T08:10:00Z",
   "state": "ok"

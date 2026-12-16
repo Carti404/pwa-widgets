@@ -30,7 +30,11 @@ elimina.
 | `updated_at` | ISO 8601 | Informativo |
 | `expires` | ISO 8601 | El host evita refetches antes de esta hora |
 | `state` | enum | `"ok"`, `"empty"`, `"error"`, `"unbound"` |
-| `accent` | `#RRGGBB` | Color de tema opcional para títulos, divisores, puntos y valores `stat` |
+| `accent` | `#RRGGBB` | Color de tema: títulos, divisores, puntos, valores `stat`, botones |
+| `background` | `#RRGGBB` | Color de fondo de la tarjeta (por defecto: tema día/noche) |
+| `text_color` | `#RRGGBB` | Color de texto principal; el muted deriva al 65% alfa |
+| `progress` | número | 0.0–1.0 → barra de progreso nativa (en `text`/`stat`) |
+| `actions` | array | Hasta 2 botones: `{ "label": "Abrir", "url": "https://…" }` o `{ "label": "Refrescar", "action": "refresh" }` |
 
 `unbound` indica al host que el token no es válido — mostrará UI de
 re-vinculación. Devuelve `401` con el mismo efecto si prefieres semántica HTTP
@@ -53,16 +57,19 @@ pura.
 }
 ```
 
-`items` se renderiza como colección con scroll vertical. `icon`, `subtitle` y
-`click` son opcionales por ítem.
+`items` se renderiza como colección con scroll vertical. `subtitle`, `icon`
+(bitmap HTTPS como miniatura), `value` (texto de acento alineado a la derecha
+— horas, precios, conteos) y `click` son opcionales por ítem.
 
 ### `stat`
 
 ```json
-{ "label": "Pasos hoy", "value": "8.432", "unit": "pasos", "trend": "up" }
+{ "label": "Pasos hoy", "value": "8.432", "unit": "pasos",
+  "trend": { "direction": "up", "text": "+6%" }, "progress": 0.84 }
 ```
 
-`trend` es `"up"`, `"down"` o `"flat"` y solo selecciona un icono indicador.
+`trend.direction` es `"up"`, `"down"` o `"flat"` (flecha); `trend.text` es
+cualquier etiqueta corta junto a la flecha.
 
 ### `image`
 

@@ -3,11 +3,15 @@
   "title": "Next trains",
   "accent": "#1A73E8",
   "items": [
-    { "title": "08:12 → Central", "subtitle": "Platform 4 · on time", "click": "https://demo.example.com/departures/0812" },
-    { "title": "08:27 → Central", "subtitle": "Platform 4 · +5 min", "click": "https://demo.example.com/departures/0827" },
-    { "title": "08:41 → Riverside", "subtitle": "Platform 1 · on time", "click": "https://demo.example.com/departures/0841" },
-    { "title": "08:55 → Airport", "subtitle": "Platform 2 · boarding", "click": "https://demo.example.com/departures/0855" },
-    { "title": "09:10 → Harbor", "subtitle": "Platform 6 · on time", "click": "https://demo.example.com/departures/0910" }
+    { "title": "08:12 → Central", "subtitle": "Platform 4 · on time", "value": "5 min", "icon": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/icons/dot-green.png", "click": "https://demo.example.com/departures/0812" },
+    { "title": "08:27 → Central", "subtitle": "Platform 4 · +5 min", "value": "20 min", "icon": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/icons/dot-amber.png", "click": "https://demo.example.com/departures/0827" },
+    { "title": "08:41 → Riverside", "subtitle": "Platform 1 · on time", "value": "34 min", "icon": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/icons/dot-green.png", "click": "https://demo.example.com/departures/0841" },
+    { "title": "08:55 → Airport", "subtitle": "Platform 2 · boarding", "value": "48 min", "icon": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/icons/dot-blue.png", "click": "https://demo.example.com/departures/0855" },
+    { "title": "09:10 → Harbor", "subtitle": "Platform 6 · delayed", "value": "63 min", "icon": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/icons/dot-red.png", "click": "https://demo.example.com/departures/0910" }
+  ],
+  "actions": [
+    { "label": "Timetable", "url": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/index.html" },
+    { "label": "Refresh", "action": "refresh" }
   ],
   "updated_at": "2026-12-16T08:10:00Z",
   "expires": "2026-12-16T08:25:00Z",

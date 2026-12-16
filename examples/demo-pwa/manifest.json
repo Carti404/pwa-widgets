@@ -68,6 +68,19 @@
       "icons": [
         { "src": "./icons/widget-96.png", "sizes": "96x96" }
       ]
+    },
+    {
+      "name": "Skyline cam",
+      "description": "Demo camera snapshot (image template)",
+      "tag": "cam",
+      "template": "image",
+      "data": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/widget-cam.json",
+      "update": 3600,
+      "auth": false,
+      "click": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/index.html",
+      "icons": [
+        { "src": "./icons/widget-96.png", "sizes": "96x96" }
+      ]
     }
   ]
 }

@@ -86,6 +86,16 @@
       border-bottom: 1px solid var(--accent, #4285F4);
       padding-bottom: 0.3rem;
     }
+    .mini img.thumb { width: 100%; border-radius: 8px; display: block; }
+    .mini img.ico { width: 18px; height: 18px; border-radius: 5px; flex: none; }
+    .mini .val { margin-left: auto; color: var(--accent, #4285F4); font-size: 0.75rem; }
+    .mini .prog { height: 5px; border-radius: 3px; background: #2a3550; margin-top: 0.5rem; overflow: hidden; }
+    .mini .prog i { display: block; height: 100%; background: var(--accent, #4285F4); }
+    .mini .acts { margin-top: 0.6rem; }
+    .mini .acts a {
+      background: var(--accent, #4285F4); color: #fff; border-radius: 8px;
+      padding: 0.25rem 0.6rem; font-size: 0.72rem; text-decoration: none; margin-right: 0.4rem;
+    }
   </style>
 </head>
 <body>
@@ -106,16 +116,18 @@
     <div class="card">
       <h2>2 · Declared widgets <span class="es">/ widgets declarados</span></h2>
       <ul>
-        <li><code>trains</code> — <code>list</code> template · accent <span style="color:#1A73E8">■</span> #1A73E8</li>
-        <li><code>status</code> — <code>text</code> template · accent <span style="color:#34A853">■</span> #34A853</li>
-        <li><code>steps</code> — <code>stat</code> template · accent <span style="color:#F29900">■</span> #F29900</li>
-        <li><code>weather</code> — <code>stat</code> template · accent <span style="color:#9334E6">■</span> #9334E6</li>
+        <li><code>trains</code> — <code>list</code> + icons/values/buttons · <span style="color:#1A73E8">■</span> #1A73E8</li>
+        <li><code>status</code> — <code>text</code> + progress bar · <span style="color:#34A853">■</span> #34A853</li>
+        <li><code>steps</code> — <code>stat</code> + trend/progress · <span style="color:#F29900">■</span> #F29900</li>
+        <li><code>weather</code> — <code>stat</code> + custom card/text colors · <span style="color:#4FC3F7">■</span> #4FC3F7</li>
+        <li><code>cam</code> — <code>image</code> template (remote bitmap) · <span style="color:#9334E6">■</span> #9334E6</li>
       </ul>
       <a class="btn secondary" href="./manifest.json">manifest.json</a>
       <a class="btn secondary" href="./widget-data.json">trains.json</a>
       <a class="btn secondary" href="./widget-status.json">status.json</a>
       <a class="btn secondary" href="./widget-steps.json">steps.json</a>
       <a class="btn secondary" href="./widget-weather.json">weather.json</a>
+      <a class="btn secondary" href="./widget-cam.json">cam.json</a>
     </div>
 
     <div class="card">
@@ -180,17 +192,28 @@
         const cards = await Promise.all(manifest.widgets.map(async (w) => {
           const p = await (await fetch(w.data)).json();
           const accent = p.accent || "#4285F4";
+          const prog = typeof p.progress === "number"
+            ? `<div class="prog"><i style="width:${Math.min(100, Math.max(0, p.progress * 100))}%"></i></div>` : "";
+          const acts = (p.actions || []).slice(0, 2)
+            .map(a => `<a href="${a.url || "#"}">${a.label}</a>`).join("");
+          const actsHtml = acts ? `<div class="acts">${acts}</div>` : "";
+          const t = p.template || "text";
           let inner = "";
-          if ((p.template || "text") === "list") {
+          if (t === "list") {
             inner = `<h3>${p.title || w.name}</h3>` + (p.items || []).slice(0, 4)
-              .map(i => `<div class="row"><span class="dot"></span><span>${i.title}<br><span class="muted">${i.subtitle || ""}</span></span></div>`)
+              .map(i => `<div class="row">${i.icon ? `<img class="ico" src="${i.icon}">` : `<span class="dot"></span>`}<span>${i.title}<br><span class="muted">${i.subtitle || ""}</span></span>${i.value ? `<span class="val">${i.value}</span>` : ""}</div>`)
               .join("");
-          } else if (p.template === "stat") {
-            inner = `<div class="muted">${p.label || ""}</div><div class="big">${p.value || ""} ${p.unit || ""}</div><div class="muted">${p.footer || ""}</div>`;
+          } else if (t === "stat") {
+            const trend = p.trend ? ` <span class="muted">${({up:"▲",down:"▼",flat:"→"})[p.trend.direction] || ""} ${p.trend.text || ""}</span>` : "";
+            inner = `<div class="muted">${p.label || ""}</div><div class="big">${p.value || ""} ${p.unit || ""}${trend}</div>${prog}<div class="muted">${p.footer || ""}</div>`;
+          } else if (t === "image") {
+            inner = `${p.image ? `<img class="thumb" src="${p.image}" alt="${p.alt || ""}">` : ""}<strong>${p.title || ""}</strong>`;
           } else {
-            inner = `<div class="bar"><strong>${p.title || w.name}</strong><br>${p.body || ""}<br><span class="muted">${p.footer || ""}</span></div>`;
+            inner = `<div class="bar"><strong>${p.title || w.name}</strong><br>${p.body || ""}${prog}<br><span class="muted">${p.footer || ""}</span></div>`;
           }
-          return `<div class="mini" style="--accent:${accent}">${inner}</div>`;
+          const bg = p.background ? `;background:${p.background}` : "";
+          const fg = p.text_color ? `;color:${p.text_color}` : "";
+          return `<div class="mini" style="--accent:${accent}${bg}${fg}">${inner}${actsHtml}</div>`;
         }));
         box.innerHTML = cards.join("");
       } catch (e) {

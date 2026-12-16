@@ -1,0 +1,13 @@
+{
+  "template": "image",
+  "title": "Skyline cam",
+  "accent": "#9334E6",
+  "image": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/shots/skyline.png",
+  "alt": "Demo skyline camera snapshot",
+  "footer": "refreshed just now",
+  "actions": [
+    { "label": "Open cam", "url": "https://carti404.github.io/pwa-widgets/examples/demo-pwa/index.html" }
+  ],
+  "updated_at": "2026-12-16T08:10:00Z",
+  "state": "ok"
+}

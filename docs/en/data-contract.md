@@ -28,7 +28,11 @@ All text is rendered as plain text — markup is stripped.
 | `updated_at` | ISO 8601 | Informational |
 | `expires` | ISO 8601 | Hosts avoid refetching before this time |
 | `state` | enum | `"ok"`, `"empty"`, `"error"`, `"unbound"` |
-| `accent` | `#RRGGBB` | Optional theme color for titles, dividers, dots and stat values |
+| `accent` | `#RRGGBB` | Theme color: titles, dividers, dots, stat values, buttons |
+| `background` | `#RRGGBB` | Card background override (default: day/night theme) |
+| `text_color` | `#RRGGBB` | Primary text color; the muted color derives at 65% alpha |
+| `progress` | number | 0.0–1.0 → native progress bar (in `text`/`stat`) |
+| `actions` | array | Up to 2 buttons: `{ "label": "Open", "url": "https://…" }` or `{ "label": "Refresh", "action": "refresh" }` |
 
 `unbound` tells the host the token is invalid — it will surface re-binding UI.
 Return `401` with the same effect if you prefer plain HTTP semantics.
@@ -50,16 +54,19 @@ Return `401` with the same effect if you prefer plain HTTP semantics.
 }
 ```
 
-`items` renders as a vertically scrollable collection. `icon`, `subtitle` and
-`click` are optional per item.
+`items` renders as a vertically scrollable collection. `subtitle`, `icon`
+(HTTPS bitmap shown as a leading thumbnail), `value` (right-aligned accent
+text — times, prices, counts) and `click` are optional per item.
 
 ### `stat`
 
 ```json
-{ "label": "Steps today", "value": "8,432", "unit": "steps", "trend": "up" }
+{ "label": "Steps today", "value": "8,432", "unit": "steps",
+  "trend": { "direction": "up", "text": "+6%" }, "progress": 0.84 }
 ```
 
-`trend` is one of `"up"`, `"down"`, `"flat"` and only picks an indicator icon.
+`trend.direction` is `"up"`, `"down"` or `"flat"` (arrow glyph);
+`trend.text` is any short label rendered next to it.
 
 ### `image`
 

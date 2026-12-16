@@ -64,8 +64,10 @@ class WidgetRefreshWorker(
 
         for ((appWidgetId, binding) in store.all()) {
             when (val result = fetcher.fetch(binding)) {
-                is WidgetDataFetcher.Result.Ok ->
+                is WidgetDataFetcher.Result.Ok -> {
                     PayloadCache.put(applicationContext, appWidgetId, result.payload)
+                    BitmapCache.sync(applicationContext, fetcher, binding, result.payload)
+                }
                 WidgetDataFetcher.Result.Unbound ->
                     PayloadCache.markUnbound(applicationContext, appWidgetId)
                 is WidgetDataFetcher.Result.Failed -> {
