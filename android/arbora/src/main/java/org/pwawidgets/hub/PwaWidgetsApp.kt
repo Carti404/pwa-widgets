@@ -28,10 +28,17 @@ class PwaWidgetsApp : Application() {
             val pending = manifest.widgets
                 .filter { !it.auth }
                 .map { def ->
+                    // Relative `data` (e.g. /api/widgets/catalog) must be
+                    // absolute before the fetcher's https:// check sees it.
+                    val resolved = def.copy(
+                        data = runCatching {
+                            URI(PANEL_URL).resolve(def.data).toString()
+                        }.getOrDefault(def.data),
+                    )
                     WidgetBinding(
                         pwaOrigin = PANEL_URL,
                         startUrl = startUrl,
-                        definition = def,
+                        definition = resolved,
                         token = null,
                     )
                 }
