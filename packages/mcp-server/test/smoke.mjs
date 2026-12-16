@@ -65,7 +65,8 @@ const tools = await send("tools/list");
 const names = tools.result.tools.map((t) => t.name).sort();
 const expected = [
   "build_bind_link", "inspect_pwa", "list_templates", "preview_data",
-  "scaffold_widget", "validate_payload", "validate_widgets", "widget_contract",
+  "scaffold_shell", "scaffold_widget", "validate_payload", "validate_widgets",
+  "widget_contract",
 ];
 for (const name of expected) {
   if (!names.includes(name)) throw new Error(`missing tool: ${name}`);

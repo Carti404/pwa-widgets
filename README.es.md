@@ -49,22 +49,27 @@ cubriendo todos los templates y campos de personalización.
 | --- | --- |
 | `spec/` | Especificación del miembro `widgets` y explainer (EN/ES) |
 | `spec/widgets-manifest.schema.json` | JSON Schema para validación |
-| `android/` | La app hub open-source (Kotlin + Glance + WorkManager) |
-| `packages/mcp-server/` | Servidor MCP: inspeccionar PWAs, validar manifests, generar widgets |
+| `android/` | La app hub open-source (Kotlin + Glance + WorkManager); `android/arbora` es un ejemplo de shell con marca propia |
+| `scripts/new-shell` | Generador: clona el módulo shell con tu app id, URL de panel, nombre y receivers por tag |
+| `packages/mcp-server/` | Servidor MCP: inspeccionar PWAs, validar manifests, generar widgets y shells |
 | `docs/` | Documentación para desarrolladores (`en/`, `es/`) |
 | `examples/` | Manifest de una PWA de ejemplo y payload de datos |
 
 ## Inicio rápido para desarrolladores PWA
 
 Ver [docs/es/getting-started.md](docs/es/getting-started.md)
-([en](docs/en/getting-started.md)).
+([en](docs/en/getting-started.md)). ¿Quieres tu propia app con marca y los
+widgets integrados en vez del hub compartido? Está a un módulo generado de
+distancia — [docs/es/own-shell.md](docs/es/own-shell.md)
+([en](docs/en/own-shell.md)).
 
 ## Inicio rápido para asistentes de IA
 
 El paquete `packages/mcp-server` expone herramientas MCP (`inspect_pwa`,
 `widget_contract`, `scaffold_widget`, `validate_payload`, `preview_data`,
-`build_bind_link`…) para que cualquier asistente compatible con MCP ayude a
-un desarrollador a añadir widgets a su PWA.
+`build_bind_link`, `scaffold_shell`…) para que cualquier asistente compatible
+con MCP ayude a un desarrollador a añadir widgets a su PWA — o a generar su
+propia app shell con marca.
 
 ```bash
 cd packages/mcp-server

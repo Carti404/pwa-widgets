@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Genera un módulo de shell Android propio (widget engine + launcher de tu PWA).
+
+Uso:
+  ./scripts/new-shell <applicationId> <panelUrl> <appName> [--tags tag:Label,tag2:Label2]
+
+Ejemplo:
+  ./scripts/new-shell com.acme.store https://tienda.acme.com "Acme Store" \
+      --tags 'sales:Ventas del día,catalog:Catálogo'
+
+Copia el motor completo desde android/arbora (fuente única: tus shells heredan
+los fixes del motor automáticamente) y regenera los puntos por-tag: receivers,
+entradas del picker en el manifest, labels y el mapeo de pin por tag.
+"""
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "android" / "arbora"
+
+REF_ID = "com.devnycs.arbora"
+REF_URL = "https://arbora.mundoterapeuta.com"
+REF_HOST = "arbora.mundoterapeuta.com"
+REF_NAME = "Arbora"
+
+
+def camel(tag: str) -> str:
+    return "".join(w[:1].upper() + w[1:] for w in re.split(r"[-_\s]", tag) if w)
+
+
+def fail(msg: str) -> "None":
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def main() -> None:
+    args: list[str] = []
+    tags_arg = ""
+    skip = False
+    for a in sys.argv[1:]:
+        if skip:
+            tags_arg, skip = a, False
+            continue
+        if a == "--tags":
+            skip = True
+        elif a.startswith("--tags="):
+            tags_arg = a.split("=", 1)[1]
+        else:
+            args.append(a)
+    if len(args) < 3:
+        print(__doc__)
+        sys.exit(1)
+    app_id, panel_url, app_name = args[0], args[1].rstrip("/"), args[2]
+    if not re.fullmatch(r"[a-zA-Z][\w.]*", app_id):
+        fail("applicationId inválido")
+    if not panel_url.startswith("https://"):
+        fail("panelUrl debe ser https (p. ej. https://tienda.acme.com)")
+    host = re.sub(r"^https://", "", panel_url)
+
+    pairs = [t.split(":", 1) for t in tags_arg.split(",") if t.strip()]
+    tags = [(t[0].strip(), (t[1] if len(t) > 1 else t[0]).strip()) for t in pairs]
+    for tag, _ in tags:
+        if not re.fullmatch(r"[a-zA-Z][\w-]*", tag):
+            fail(f"tag inválido: {tag}")
+
+    module = app_id.rsplit(".", 1)[-1].lower()
+    dst = ROOT / "android" / module
+    if dst.exists():
+        fail(f"ya existe android/{module}")
+    shutil.copytree(SRC, dst)
+    print(f"→ android/{module} creado desde arbora")
+
+    # --- Puntos de sustitución directos -------------------------------------
+    replace = {
+        REF_ID: app_id,
+        REF_URL: panel_url,
+        REF_HOST: host,
+    }
+    for path in dst.rglob("*"):
+        if path.is_file() and path.suffix in {".kt", ".kts", ".xml"}:
+            s = path.read_text()
+            for k, v in replace.items():
+                s = s.replace(k, v)
+            s = s.replace(f">{REF_NAME}<", f">{app_name}<")
+            s = s.replace(f"{REF_NAME} widget", f"{app_name} widget")
+            path.write_text(s)
+
+    # --- Receivers por tag ---------------------------------------------------
+    if tags:
+        classes = "\n\n".join(
+            f'/** {label} — provider del picker que reclama solo bindings "{tag}". */\n'
+            f"class {camel(tag)}WidgetReceiver : PwaWidgetReceiver() {{\n"
+            f'    override fun pendingTag(): String = "{tag}"\n'
+            f"}}"
+            for tag, label in tags
+        )
+        (dst / "src/main/java/org/pwawidgets/hub/widget/TaggedWidgetReceivers.kt").write_text(
+            f"package org.pwawidgets.hub.widget\n\n{classes}\n"
+        )
+
+        manifest = dst / "src/main/AndroidManifest.xml"
+        m = manifest.read_text()
+        recv_block = "\n".join(
+            f"""        <receiver
+            android:name=".widget.{camel(tag)}WidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_{tag.replace('-', '_')}_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pwa_widget_info" />
+        </receiver>"""
+            for tag, _ in tags
+        )
+        m = re.sub(
+            r"        <!-- One provider per manifest widget.*?-->\n(.*?)        <!-- Generic slot",
+            f"        <!-- One provider per manifest widget: the launcher picker lists them\n"
+            f"             by name (Chrome-style) and each claims only bindings whose tag\n"
+            f"             matches (PwaWidgetReceiver.pendingTag). -->\n{recv_block}\n"
+            f"        <!-- Generic slot",
+            m,
+            flags=re.S,
+        )
+        manifest.write_text(m)
+
+        strings = dst / "src/main/res/values/strings.xml"
+        s = strings.read_text()
+        s = re.sub(
+            r'    <string name="widget_(?!slot)\w+_name">[^\n]+\n',
+            "",
+            s,
+        )
+        labels = "".join(
+            f'    <string name="widget_{tag.replace("-", "_")}_name">{label}</string>\n'
+            for tag, label in tags
+        )
+        s = s.replace(
+            '    <string name="add_pwa_hint"',
+            f"{labels}    <string name=\"add_pwa_hint\"",
+        )
+        strings.write_text(s)
+
+        bind = dst / "src/main/java/org/pwawidgets/hub/bind/BindWidgetActivity.kt"
+        b = bind.read_text()
+        when = "\n".join(
+            f'            "{tag}" -> org.pwawidgets.hub.widget.{camel(tag)}WidgetReceiver::class.java'
+            for tag, _ in tags
+        )
+        b = re.sub(
+            r"val receiver = when \(tag\) \{.*?\}",
+            "val receiver = when (tag) {\n" + when + "\n            else -> PwaWidgetReceiver::class.java\n        }",
+            b,
+            flags=re.S,
+        )
+        bind.write_text(b)
+
+    # --- Registrar módulo ----------------------------------------------------
+    settings = ROOT / "android" / "settings.gradle.kts"
+    line = f'include(":{module}")\n'
+    if line not in settings.read_text():
+        settings.write_text(settings.read_text() + line)
+    print(f"→ settings.gradle.kts: {line.strip()}")
+
+    # --- assetlinks propio (fullscreen TWA) ----------------------------------
+    tpl = ROOT / "android" / "assetlinks.arbora.json"
+    if tpl.exists():
+        own = ROOT / "android" / f"assetlinks.{module}.json"
+        own.write_text(tpl.read_text().replace(REF_ID, app_id))
+        print(f"→ android/assetlinks.{module}.json (sube a {panel_url}/.well-known/assetlinks.json con tu SHA-256)")
+
+    print(
+        f"""
+Listo. Siguientes pasos:
+  1. Icono: reemplaza res/mipmap-* en android/{module}/src/main/res (o deja el
+     genérico hasta publicar).
+  2. Compila: cd android && gradle :{module}:assembleDebug
+  3. Firma release + Play Console; sube android/assetlinks.{module}.json con
+     tu SHA-256 de firma a {panel_url}/.well-known/assetlinks.json para
+     fullscreen TWA.
+  4. Sin --tags solo existe el slot genérico; con tags el picker lista cada
+     widget por nombre y el pin del bind coloca el provider correcto.
+"""
+    )
+
+
+if __name__ == "__main__":
+    main()

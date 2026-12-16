@@ -1,6 +1,6 @@
 {
   "name": "pwa-widgets-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server for PWA Widgets on Android: inspect PWAs, validate the `widgets` manifest member, scaffold widget definitions, preview data endpoints and build bind links.",
   "type": "module",
   "license": "Apache-2.0",

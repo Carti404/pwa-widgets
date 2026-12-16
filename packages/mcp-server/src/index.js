@@ -16,6 +16,11 @@
  *   4. preview_data       → verify the endpoint serves a valid payload
  *   5. build_bind_link    → only for auth:true widgets (token handshake)
  *
+ * Level 2 (own branded app, the Arbora model):
+ *   scaffold_shell        → run scripts/new-shell in a repo checkout (or get
+ *                           the exact command) — branded app + per-tag
+ *                           receivers, picker labels and bind pin-map wired.
+ *
  * Every tool answers in the same envelope:
  *   { ok, summary, data?, problems[], next[] }
  *   - ok       : whether the *operation* succeeded (HTTP/network/parse)
@@ -27,6 +32,9 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -34,8 +42,10 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const SCHEMA_PATH = resolve(__dirname, "../../../spec/widgets-manifest.schema.json");
-const UA = "pwa-widgets-mcp/0.2 (+https://github.com/Carti404/pwa-widgets)";
+const REPO_ROOT = resolve(__dirname, "../../..");
+const SCHEMA_PATH = resolve(REPO_ROOT, "spec/widgets-manifest.schema.json");
+const NEW_SHELL = resolve(REPO_ROOT, "scripts/new-shell");
+const UA = "pwa-widgets-mcp/0.3 (+https://github.com/Carti404/pwa-widgets)";
 const STATES = ["ok", "empty", "error", "unbound"];
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
@@ -275,7 +285,7 @@ function checkPayloadShape(template, payload) {
   return problems;
 }
 
-const server = new McpServer({ name: "pwa-widgets-mcp", version: "0.2.0" });
+const server = new McpServer({ name: "pwa-widgets-mcp", version: "0.3.0" });
 
 server.registerTool(
   "inspect_pwa",
@@ -598,6 +608,84 @@ server.registerTool(
       ],
       next: ["preview_data with the token — verify the endpoint accepts it"],
     });
+  },
+);
+
+const execFileP = promisify(execFile);
+
+server.registerTool(
+  "scaffold_shell",
+  {
+    title: "Scaffold a branded shell app (level 2)",
+    description:
+      "Level-2 path: your own branded Android app that opens your panel in a " +
+      "Custom Tab and ships the widget engine built-in (the Arbora model). " +
+      "Runs scripts/new-shell when this server is started inside a checkout " +
+      "of the pwa-widgets repo — the new Gradle module lands under " +
+      "android/<module>, registered in settings.gradle.kts, with per-tag " +
+      "widget receivers, picker labels and the bind pin-map already wired. " +
+      "If no checkout is detected, returns the exact command and steps to " +
+      "run instead. Pass widgets=[{tag,label}] so the launcher picker lists " +
+      "each widget by name and pwawidgets://bind?tag=… pins the right provider.",
+    inputSchema: {
+      application_id: z.string().regex(/^[a-zA-Z][\w.]*$/)
+        .describe("Unique package id, e.g. com.acme.store"),
+      panel_url: z.string().url()
+        .describe("HTTPS URL the app opens, e.g. https://panel.acme.com"),
+      app_name: z.string().describe("Launcher name, e.g. \"Acme Store\""),
+      widgets: z.array(z.object({
+        tag: z.string().regex(/^[a-zA-Z][\w-]*$/)
+          .describe("Widget tag declared in your PWA manifest"),
+        label: z.string().describe("Name shown in the launcher widget picker"),
+      })).optional()
+        .describe("Named widgets → one picker entry + receiver each"),
+      dry_run: z.boolean().optional()
+        .describe("Only return the command and steps; do not modify the repo"),
+    },
+  },
+  async ({ application_id, panel_url, app_name, widgets, dry_run }) => {
+    const tagsArg = (widgets ?? [])
+      .map((w) => `${w.tag}:${w.label}`)
+      .join(",");
+    const cmd = ["python3", NEW_SHELL, application_id, panel_url, app_name]
+      .concat(tagsArg ? ["--tags", tagsArg] : []);
+    const printable = `./scripts/new-shell ${application_id} ${panel_url} ` +
+      `"${app_name}"${tagsArg ? ` --tags '${tagsArg}'` : ""}`;
+    const steps = [
+      `run: ${printable}  (from the repo root)`,
+      "replace res/mipmap-* icons in the new module (generic placeholder until publish)",
+      `build: cd android && gradle :${application_id.split(".").pop().toLowerCase()}:assembleDebug`,
+      "sign a release build + upload to Play Console",
+      `publish android/assetlinks.<module>.json (generated, with your SHA-256 cert fingerprint) ` +
+        `at ${panel_url.replace(/\/$/, "")}/.well-known/assetlinks.json for fullscreen TWA`,
+      "for auth:true widgets, surface a pwawidgets://bind?tag=…&token=… link inside your panel",
+    ];
+    if (dry_run || !existsSync(NEW_SHELL)) {
+      return reply({
+        summary: existsSync(NEW_SHELL)
+          ? "Dry run — nothing was generated."
+          : "No repo checkout found next to this server — run the command yourself.",
+        data: { command: printable, would_execute: existsSync(NEW_SHELL) && !dry_run },
+        next: steps,
+      });
+    }
+    try {
+      const { stdout } = await execFileP(cmd[0], cmd.slice(1), { cwd: REPO_ROOT });
+      return reply({
+        summary: `Shell module generated under android/${application_id.split(".").pop().toLowerCase()}/ and registered in settings.gradle.kts.`,
+        data: { command: printable, script_output: stdout.trim() },
+        next: steps.slice(1),
+      });
+    } catch (e) {
+      return reply({
+        ok: false,
+        summary: `new-shell failed: ${e.stderr?.trim() || e.message}`,
+        problems: [prob(
+          "script exited non-zero",
+          "check the applicationId is unique (android/<module> must not exist) and panel_url is https",
+        )],
+      });
+    }
   },
 );
 
