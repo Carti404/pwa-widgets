@@ -1,18 +1,23 @@
 package org.pwawidgets.hub.bind
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.os.Bundle
 import android.widget.Toast
 import org.pwawidgets.hub.R
 import org.pwawidgets.hub.data.ManifestRepository
+import org.pwawidgets.hub.widget.PwaWidgetReceiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Captures `pwawidgets://bind?pwa=<origin>&tag=<tag>&data=<url>&token=<token>`
+ * Captures `pwawidgets://bind?pwa=<origin>&tag=<tag>&data=<url>[&token=<token>]`
  * and stores the scoped token for the named widget. The browser session is
- * never touched — the PWA hands over a widget-scoped credential.
+ * never touched — the PWA hands over a widget-scoped credential. After the
+ * bind, it asks the launcher to pin the widget straight away so the flow
+ * feels like a native app whose widgets come ready.
  */
 class BindWidgetActivity : Activity() {
 
@@ -24,7 +29,7 @@ class BindWidgetActivity : Activity() {
         val data = uri?.getQueryParameter("data")
         val token = uri?.getQueryParameter("token")
 
-        if (pwa.isNullOrBlank() || tag.isNullOrBlank() || token.isNullOrBlank()) {
+        if (pwa.isNullOrBlank() || tag.isNullOrBlank()) {
             fail()
             return
         }
@@ -47,9 +52,20 @@ class BindWidgetActivity : Activity() {
             // A binding without an appWidgetId yet: stored under the tag so the
             // next widget placement can claim it.
             PendingBindings.save(this@BindWidgetActivity, pwa, tag, token, data)
-            toast(getString(R.string.bind_success))
+            val pinned = requestPin()
+            toast(
+                getString(if (pinned) R.string.bind_pin_prompt else R.string.bind_success),
+            )
             finish()
         }
+    }
+
+    /** Ask the launcher to place the widget now (API 26+; our minSdk). */
+    private fun requestPin(): Boolean {
+        val manager = AppWidgetManager.getInstance(this)
+        if (!manager.isRequestPinAppWidgetSupported) return false
+        val provider = ComponentName(this, PwaWidgetReceiver::class.java)
+        return manager.requestPinAppWidget(provider, null, null)
     }
 
     private fun fail() {

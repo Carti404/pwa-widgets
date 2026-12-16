@@ -10,22 +10,22 @@ import org.json.JSONObject
 object PendingBindings {
     private const val PREFS = "pending_bindings"
 
-    fun save(context: Context, pwa: String, tag: String, token: String, data: String?) {
+    fun save(context: Context, pwa: String, tag: String, token: String?, data: String?) {
         val entry = JSONObject()
             .put("pwa", pwa)
-            .put("token", token)
+            .put("token", token ?: JSONObject.NULL)
             .put("data", data ?: JSONObject.NULL)
             .toString()
         prefs(context).edit().putString(tag, entry).apply()
     }
 
-    fun claim(context: Context, tag: String): Triple<String, String, String?>? {
+    fun claim(context: Context, tag: String): Triple<String, String?, String?>? {
         val raw = prefs(context).getString(tag, null) ?: return null
         prefs(context).edit().remove(tag).apply()
         val obj = JSONObject(raw)
         return Triple(
             obj.getString("pwa"),
-            obj.getString("token"),
+            if (obj.isNull("token")) null else obj.getString("token"),
             if (obj.isNull("data")) null else obj.getString("data"),
         )
     }
