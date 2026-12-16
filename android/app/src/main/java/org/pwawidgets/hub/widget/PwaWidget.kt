@@ -23,7 +23,7 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.height
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
-import androidx.glance.GlanceComposable
+import androidx.compose.runtime.Composable
 import org.pwawidgets.hub.data.WidgetPayload
 import org.pwawidgets.hub.data.WidgetStore
 
@@ -35,12 +35,22 @@ import org.pwawidgets.hub.data.WidgetStore
 class PwaWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appWidgetId = WidgetIds.fromGlance(id)
-        val store = WidgetStore(context)
-        val binding = appWidgetId?.let { store.get(it) }
-        val payload = appWidgetId?.let { PayloadCache.get(context, it) }
+        // Any failure here shows inside the widget instead of the launcher's
+        // generic "couldn't load content" — invaluable for field debugging.
+        val error = runCatching {
+            val appWidgetId = WidgetIds.fromGlance(id)
+            val store = WidgetStore(context)
+            val binding = appWidgetId?.let { store.get(it) }
+            val payload = appWidgetId?.let { PayloadCache.get(context, it) }
+            binding to payload
+        }.fold({ it }, { null to null })
 
         provideContent {
+            if (error.first == null && error.second == null) {
+                Unavailable("No PWA bound")
+                return@provideContent
+            }
+            val (binding, payload) = error
             when {
                 binding == null -> Unavailable("No PWA bound")
                 payload?.state == "unbound" -> Unavailable("Tap to reconnect", binding.startUrl)
@@ -52,7 +62,7 @@ class PwaWidget : GlanceAppWidget() {
     }
 }
 
-@GlanceComposable
+@Composable
 private fun PayloadView(payload: WidgetPayload, clickUrl: String?) {
     val modifier = clickUrl?.let {
         GlanceModifier.clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))))
@@ -66,7 +76,7 @@ private fun PayloadView(payload: WidgetPayload, clickUrl: String?) {
     }
 }
 
-@GlanceComposable
+@Composable
 private fun TextTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
     Column(modifier.fillMaxSize().padding(12.dp)) {
         payload.title?.let { Text(it, style = TextStyle(fontWeight = FontWeight.Bold)) }
@@ -78,7 +88,7 @@ private fun TextTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
     }
 }
 
-@GlanceComposable
+@Composable
 private fun ListTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
     // v0 renders the first rows in a plain Column: LazyColumn/items hits a
     // Kotlin 2.0 IR inlining bug in glance-appwidget 1.1.x. True collection
@@ -96,7 +106,7 @@ private fun ListTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
     }
 }
 
-@GlanceComposable
+@Composable
 private fun StatTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
     Column(
         modifier.fillMaxSize().padding(12.dp),
@@ -111,7 +121,7 @@ private fun StatTemplate(payload: WidgetPayload, modifier: GlanceModifier) {
     }
 }
 
-@GlanceComposable
+@Composable
 private fun Unavailable(message: String, clickUrl: String? = null) {
     val modifier = clickUrl?.let {
         GlanceModifier.clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))))
