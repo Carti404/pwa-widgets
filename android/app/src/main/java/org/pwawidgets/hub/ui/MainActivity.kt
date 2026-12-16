@@ -18,6 +18,7 @@ import org.pwawidgets.hub.data.WebAppManifest
 import org.pwawidgets.hub.data.WidgetBinding
 import org.pwawidgets.hub.data.WidgetDefinition
 import org.pwawidgets.hub.data.WidgetStore
+import androidx.glance.appwidget.updateAll
 
 /**
  * Entry point: paste a PWA URL, see the widgets its manifest declares, and tap
@@ -109,6 +110,11 @@ class MainActivity : AppCompatActivity() {
         val token = pending?.second
 
         store.setPendingPlacement(WidgetBinding(origin, startUrl, widget, token))
+        // Re-render immediately: any already-placed unbound instance claims
+        // the pending placement inside provideGlance — no need to re-place it.
+        CoroutineScope(Dispatchers.Main).launch {
+            org.pwawidgets.hub.widget.PwaWidget().updateAll(this@MainActivity)
+        }
         Toast.makeText(
             this,
             "“${widget.name}” selected — add the PWA widget from your launcher",
